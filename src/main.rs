@@ -105,8 +105,19 @@ fn refresh_components(weak: Weak<AppWindow>, state: SharedState) {
         let list = components::check_all(&tools);
         let _ = slint::invoke_from_event_loop(move || {
             if let Some(app) = weak.upgrade() {
-                let items: Vec<ComponentItem> = list.iter().map(to_component_item).collect();
-                app.set_components(Rc::new(VecModel::from(items)).into());
+                // Split into platform groups for the grouped grid layout.
+                let (mut android, mut harmony, mut apple) = (Vec::new(), Vec::new(), Vec::new());
+                for c in &list {
+                    let item = to_component_item(c);
+                    match c.id {
+                        "scrcpy" | "adb" => android.push(item),
+                        "hnscrcpy" | "hdc" | "jar" => harmony.push(item),
+                        _ => apple.push(item),
+                    }
+                }
+                app.set_components_android(Rc::new(VecModel::from(android)).into());
+                app.set_components_harmony(Rc::new(VecModel::from(harmony)).into());
+                app.set_components_apple(Rc::new(VecModel::from(apple)).into());
             }
         });
     });
@@ -169,6 +180,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     app.set_hnscrcpy_path(cfg.tools.hnscrcpy.clone().into());
     app.set_hdc_path(cfg.tools.hdc.clone().into());
     app.set_iphone_link_path(cfg.tools.iphone_link.clone().into());
+    app.set_show_scrcpy_console(cfg.show_scrcpy_console);
 
     let state: SharedState = Arc::new(Mutex::new(AppState {
         config: cfg,
@@ -206,7 +218,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let outcome = {
                 let st = state.lock().unwrap();
                 match st.devices.get(idx as usize) {
-                    Some(device) => launch::launch_device(&st.tools, device),
+                    Some(device) => launch::launch_device(
+                        &st.tools,
+                        device,
+                        st.config.show_scrcpy_console,
+                    ),
                     None => Err("设备列表已变化，请刷新后重试。".to_string()),
                 }
             };
@@ -347,6 +363,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 st.config.tools.hnscrcpy = app.get_hnscrcpy_path().to_string();
                 st.config.tools.hdc = app.get_hdc_path().to_string();
                 st.config.tools.iphone_link = app.get_iphone_link_path().to_string();
+                st.config.show_scrcpy_console = app.get_show_scrcpy_console();
                 st.config.save();
             }
             reresolve(&state);
@@ -362,6 +379,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             if let Some(app) = weak.upgrade() {
                 app.set_message_visible(false);
             }
+        });
+    }
+
+    // --- scrcpy console toggle: persist immediately ---
+    {
+        let state = state.clone();
+        app.on_console_changed(move |show| {
+            let mut st = state.lock().unwrap();
+            st.config.show_scrcpy_console = show;
+            st.config.save();
         });
     }
 

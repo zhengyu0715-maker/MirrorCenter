@@ -73,13 +73,21 @@ pub fn run_self_elevated(flag: &str) -> Result<i32, String> {
     }
 }
 
-/// Spawn a GUI program detached (does not wait).
-pub fn spawn_detached(program: &std::path::Path, args: &[&str], envs: &[(&str, &str)]) -> Result<(), String> {
+/// Spawn a program detached (does not wait). When `no_window` is set,
+/// console-subsystem programs (e.g. scrcpy) start without a console
+/// window via CREATE_NO_WINDOW.
+pub fn spawn_detached(program: &std::path::Path, args: &[&str], envs: &[(&str, &str)], no_window: bool) -> Result<(), String> {
     let mut cmd = Command::new(program);
     cmd.args(args)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
+    #[cfg(windows)]
+    if no_window {
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    #[cfg(not(windows))]
+    let _ = no_window;
     for (k, v) in envs {
         cmd.env(k, v);
     }

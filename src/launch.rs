@@ -3,8 +3,9 @@ use crate::devices::{Device, Platform};
 use crate::util;
 
 /// Launch the mirroring tool for a device. Returns a user-facing
-/// error message on failure.
-pub fn launch_device(tools: &ResolvedTools, device: &Device) -> Result<(), String> {
+/// error message on failure. `show_console` keeps scrcpy's console
+/// window visible (for logs); by default it is hidden.
+pub fn launch_device(tools: &ResolvedTools, device: &Device, show_console: bool) -> Result<(), String> {
     match device.platform {
         Platform::Android => {
             let Some(scrcpy) = &tools.scrcpy else {
@@ -18,7 +19,7 @@ pub fn launch_device(tools: &ResolvedTools, device: &Device) -> Result<(), Strin
                 adb_str = adb.to_string_lossy().to_string();
                 envs.push(("ADB", &adb_str));
             }
-            util::spawn_detached(scrcpy, &["-s", &device.serial], &envs)
+            util::spawn_detached(scrcpy, &["-s", &device.serial], &envs, !show_console)
         }
         Platform::HarmonyOS => {
             let Some(hnscrcpy) = &tools.hnscrcpy else {
@@ -27,7 +28,7 @@ pub fn launch_device(tools: &ResolvedTools, device: &Device) -> Result<(), Strin
                 }
                 return Err("未找到 hnscrcpy，请到「设置」页指定 hnscrcpy.exe 路径，或把安装包放到 hnscrcpy/ 文件夹。".to_string());
             };
-            util::spawn_detached(hnscrcpy, &["--serial", &device.serial], &[])
+            util::spawn_detached(hnscrcpy, &["--serial", &device.serial], &[], true)
         }
         Platform::IPhone => {
             let Some(link) = &tools.iphone_link else {
@@ -36,7 +37,7 @@ pub fn launch_device(tools: &ResolvedTools, device: &Device) -> Result<(), Strin
                 }
                 return Err("未找到 iPhone Link，请到「设置」页指定其程序路径，或把安装包放到 iPhoneLink/ 文件夹。".to_string());
             };
-            util::spawn_detached(link, &[], &[])
+            util::spawn_detached(link, &[], &[], true)
         }
     }
 }

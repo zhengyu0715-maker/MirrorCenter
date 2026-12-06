@@ -20,27 +20,41 @@ export struct ComponentItem {
     action-label: string,
 }
 
-// Design tokens. Brand accent is NatGeo yellow #FFCC00 in both themes.
+// ---------------------------------------------------------------------------
+// Design tokens (Meta design language, adapted):
+// pill buttons, large-radius cards, 4/8 spacing scale, color scarcity
+// (brand yellow #FFCC00 only on key interaction points), near-black ink
+// dark surfaces, hairline borders + soft shadows, generous whitespace.
+// Radius scale: 8 / 16 / 24 / pill. Spacing scale: 4/8/12/16/24/32.
+// Type scale: title 22/600, card 15/600, body 13/400, secondary 12,
+// button 13/600. Line height ~1.4-1.5, no negative letter-spacing.
+// ---------------------------------------------------------------------------
 export global Theme {
     in-out property <bool> dark: true;
 
+    // Brand accent (both themes)
     out property <color> accent: #FFCC00;
     out property <color> accent-hover: #FFD633;
     out property <color> on-accent: #1A1A1A;
 
+    // Surfaces
     out property <color> bg: dark ? #0F1115 : #F5F6F8;
     out property <color> sidebar-bg: dark ? #14171F : #ECEEF3;
     out property <color> card: dark ? #1A1D24 : #FFFFFF;
     out property <color> card-border: dark ? #FFFFFF14 : #E1E5EC;
     out property <color> dialog-bg: dark ? #1E222B : #FFFFFF;
+    out property <color> shadow: dark ? #00000066 : #1C1F261A;
 
+    // Text
     out property <color> text-primary: dark ? #F2F4F8 : #1C1F26;
     out property <color> text-secondary: dark ? #9AA3B2 : #5B6472;
     out property <color> text-muted: dark ? #6B7484 : #8A93A3;
 
+    // Interaction
     out property <color> hover-bg: dark ? #22262F : #E4E7EE;
     out property <color> selected-bg: dark ? #262B36 : #FFF2BF;
 
+    // Status
     out property <color> green: dark ? #4ADE80 : #16A34A;
     out property <color> green-bg: dark ? #1D3A24 : #DCFCE7;
     out property <color> warn: dark ? #FBBF24 : #B45309;
@@ -49,18 +63,106 @@ export global Theme {
     out property <color> badge-gray-text: dark ? #9AA3B2 : #6B7280;
 
     out property <color> link: dark ? #5F8DD3 : #2563EB;
+
+    // Radius scale (only these four)
+    out property <length> r-sm: 8px;
+    out property <length> r-card: 16px;
+    out property <length> r-hero: 24px;
+
+    // Spacing scale (only these six)
+    out property <length> space4: 4px;
+    out property <length> space8: 8px;
+    out property <length> space12: 12px;
+    out property <length> space16: 16px;
+    out property <length> space24: 24px;
+    out property <length> space32: 32px;
+
+    // Type scale
+    out property <length> fs-title: 22px;
+    out property <length> fs-card: 15px;
+    out property <length> fs-body: 13px;
+    out property <length> fs-sub: 12px;
+    out property <length> fs-btn: 13px;
 }
 
+// Platform accent colors
+global PlatformColors {
+    out property <color> android: #3DDC84;
+    out property <color> harmony: #CF0A2C;
+    out property <color> iphone: #A2AAAD;
+}
+
+// ---------------------------------------------------------------------------
+// Vector icons (24x24 viewbox, feather-style strokes)
+// ---------------------------------------------------------------------------
+component SunIcon inherits Path {
+    in property <color> icon-color: Theme.accent;
+    width: 24px;
+    height: 24px;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    commands: "M12 7 A5 5 0 1 1 12 17 A5 5 0 1 1 12 7 Z M12 1 L12 3 M12 21 L12 23 M4.2 4.2 L5.6 5.6 M18.4 18.4 L19.8 19.8 M1 12 L3 12 M21 12 L23 12 M4.2 19.8 L5.6 18.4 M18.4 5.6 L19.8 4.2";
+    stroke: root.icon-color;
+    stroke-width: 2px;
+    stroke-line-cap: round;
+    fill: transparent;
+}
+
+component MoonIcon inherits Path {
+    in property <color> icon-color: Theme.text-primary;
+    width: 24px;
+    height: 24px;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    commands: "M21 12.79 A9 9 0 1 1 11.21 3 A7 7 0 0 0 21 12.79 Z";
+    stroke: root.icon-color;
+    stroke-width: 2px;
+    stroke-line-cap: round;
+    stroke-line-join: round;
+    fill: transparent;
+}
+
+component PhoneIcon inherits Path {
+    in property <color> icon-color: #FFFFFF;
+    width: 26px;
+    height: 26px;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    commands: "M7 2 L17 2 A2 2 0 0 1 19 4 L19 20 A2 2 0 0 1 17 22 L7 22 A2 2 0 0 1 5 20 L5 4 A2 2 0 0 1 7 2 Z M12 18 L12.01 18";
+    stroke: root.icon-color;
+    stroke-width: 2px;
+    stroke-line-cap: round;
+    stroke-line-join: round;
+    fill: transparent;
+}
+
+component MonitorIcon inherits Path {
+    in property <color> icon-color: Theme.text-muted;
+    width: 64px;
+    height: 64px;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    commands: "M4 3 L20 3 A2 2 0 0 1 22 5 L22 15 A2 2 0 0 1 20 17 L4 17 A2 2 0 0 1 2 15 L2 5 A2 2 0 0 1 4 3 Z M8 21 L16 21 M12 17 L12 21";
+    stroke: root.icon-color;
+    stroke-width: 1.5px;
+    stroke-line-cap: round;
+    stroke-line-join: round;
+    fill: transparent;
+}
+
+// ---------------------------------------------------------------------------
+// Shared components
+// ---------------------------------------------------------------------------
 component NavButton inherits Rectangle {
     in property <string> label;
     in property <bool> active;
     callback clicked;
     height: 42px;
-    border-radius: 8px;
+    border-radius: Theme.r-sm;
     background: root.active ? Theme.selected-bg : (touch.has-hover ? Theme.hover-bg : transparent);
     touch := TouchArea { clicked => { root.clicked(); } }
     HorizontalLayout {
-        padding-left: 8px;
+        padding-left: Theme.space8;
         spacing: 10px;
         VerticalLayout {
             alignment: center;
@@ -75,20 +177,23 @@ component NavButton inherits Rectangle {
             text: root.label;
             color: root.active ? Theme.text-primary : Theme.text-secondary;
             font-size: 14px;
+            font-weight: root.active ? 600 : 400;
             vertical-alignment: center;
         }
     }
 }
 
+// Pill button (full radius). Primary = brand yellow; secondary = card
+// surface with hairline border; outline = accent border, no fill.
 component ActionButton inherits Rectangle {
     in property <string> label;
     in property <bool> primary: true;
     in property <bool> outline: false;
     in property <bool> enabled: true;
     callback clicked;
-    height: 34px;
+    height: 36px;
     min-width: 88px;
-    border-radius: 8px;
+    border-radius: self.height / 2;
     border-width: root.outline || !root.primary ? 1px : 0px;
     border-color: root.outline ? Theme.accent : Theme.card-border;
     background: !root.enabled ? Theme.badge-gray-bg
@@ -104,57 +209,131 @@ component ActionButton inherits Rectangle {
         color: !root.enabled ? Theme.text-muted
             : root.primary && !root.outline ? Theme.on-accent
             : Theme.text-primary;
-        font-size: 13px;
+        font-size: Theme.fs-btn;
+        font-weight: 600;
         horizontal-alignment: center;
         vertical-alignment: center;
     }
 }
 
+// Status badge: fixed width so badges align in a column.
 component StatusPill inherits Rectangle {
     in property <string> label;
     in property <bool> ready;
     in property <bool> warn;
-    height: 24px;
-    min-width: 64px;
-    border-radius: 12px;
+    width: 128px;
+    height: 26px;
+    border-radius: 13px;
     background: root.ready ? Theme.green-bg : (root.warn ? Theme.warn-bg : Theme.badge-gray-bg);
     Text {
         text: root.label;
         color: root.ready ? Theme.green : (root.warn ? Theme.warn : Theme.badge-gray-text);
-        font-size: 12px;
+        font-size: Theme.fs-sub;
+        font-weight: 600;
         horizontal-alignment: center;
         vertical-alignment: center;
     }
 }
 
+// iOS-style toggle switch.
+component ToggleSwitch inherits Rectangle {
+    in-out property <bool> checked;
+    callback toggled(bool);
+    width: 46px;
+    height: 26px;
+    border-radius: 13px;
+    background: root.checked ? Theme.accent : Theme.badge-gray-bg;
+    animate background { duration: 150ms; easing: ease-in-out; }
+    TouchArea {
+        clicked => {
+            root.checked = !root.checked;
+            root.toggled(root.checked);
+        }
+    }
+    Rectangle {
+        width: 20px;
+        height: 20px;
+        border-radius: 10px;
+        background: #FFFFFF;
+        drop-shadow-blur: 4px;
+        drop-shadow-color: #00000033;
+        drop-shadow-offset-y: 1px;
+        x: root.checked ? root.width - self.width - 3px : 3px;
+        y: 3px;
+        animate x { duration: 150ms; easing: ease-in-out; }
+    }
+}
+
+// Circular sun/moon theme toggle (lives on the 关于 page).
+component ThemeToggleButton inherits Rectangle {
+    callback clicked;
+    width: 52px;
+    height: 52px;
+    border-radius: 26px;
+    background: touch.has-hover ? Theme.hover-bg : Theme.card;
+    border-width: 1px;
+    border-color: Theme.card-border;
+    drop-shadow-blur: 12px;
+    drop-shadow-color: Theme.shadow;
+    drop-shadow-offset-y: 3px;
+    touch := TouchArea { clicked => { root.clicked(); } }
+    if Theme.dark: SunIcon {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        icon-color: Theme.accent;
+    }
+    if !Theme.dark: MoonIcon {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        icon-color: Theme.text-primary;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Device hero card
+// ---------------------------------------------------------------------------
 component DeviceCard inherits Rectangle {
     in property <DeviceItem> device;
     callback launch;
     background: Theme.card;
-    border-radius: 12px;
+    border-radius: Theme.r-hero;
     border-width: 1px;
     border-color: Theme.card-border;
-    height: 96px;
+    drop-shadow-blur: 20px;
+    drop-shadow-color: Theme.shadow;
+    drop-shadow-offset-y: 6px;
+    height: 128px;
     HorizontalLayout {
-        padding: 16px;
-        spacing: 14px;
-        // Platform color bar
-        Rectangle {
-            width: 4px;
-            border-radius: 2px;
-            background: root.device.platform == "Android" ? #3DDC84 : (root.device.platform == "HarmonyOS" ? #CF0A2C : #A2AAAD);
+        padding: 20px;
+        spacing: Theme.space16;
+        // Large circular platform icon
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 56px;
+                height: 56px;
+                border-radius: 28px;
+                background: root.device.platform == "Android" ? PlatformColors.android
+                    : (root.device.platform == "HarmonyOS" ? PlatformColors.harmony : PlatformColors.iphone);
+                PhoneIcon {
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                    icon-color: #FFFFFF;
+                }
+            }
         }
         VerticalLayout {
             alignment: center;
-            spacing: 4px;
+            spacing: Theme.space4;
             Text {
                 text: root.device.name;
                 color: Theme.text-primary;
-                font-size: 15px;
-                font-weight: 700;
+                font-size: 17px;
+                font-weight: 600;
+                overflow: elide;
             }
             HorizontalLayout {
-                spacing: 6px;
+                spacing: Theme.space8;
                 VerticalLayout {
                     alignment: center;
                     Rectangle {
@@ -165,16 +344,23 @@ component DeviceCard inherits Rectangle {
                     }
                 }
                 Text {
-                    text: root.device.platform-label + " · " + root.device.status + (root.device.serial != "" ? " · " + root.device.serial : "");
+                    text: root.device.platform-label + " · " + root.device.status;
                     color: Theme.text-secondary;
-                    font-size: 12px;
+                    font-size: Theme.fs-sub;
                     vertical-alignment: center;
                 }
+            }
+            if root.device.serial != "": Text {
+                text: root.device.serial;
+                color: Theme.text-muted;
+                font-size: Theme.fs-sub;
+                overflow: elide;
             }
             if root.device.hint != "": Text {
                 text: root.device.hint;
                 color: Theme.warn;
-                font-size: 12px;
+                font-size: Theme.fs-sub;
+                wrap: word-wrap;
             }
         }
         Rectangle { horizontal-stretch: 1; }
@@ -182,7 +368,8 @@ component DeviceCard inherits Rectangle {
             alignment: center;
             ActionButton {
                 label: "投屏";
-                width: 88px;
+                width: 104px;
+                height: 40px;
                 enabled: root.device.can-launch;
                 clicked => { root.launch(); }
             }
@@ -190,46 +377,52 @@ component DeviceCard inherits Rectangle {
     }
 }
 
+// ---------------------------------------------------------------------------
+// Component grid card + platform group
+// ---------------------------------------------------------------------------
 component ComponentCard inherits Rectangle {
     in property <ComponentItem> comp;
     callback install;
     background: Theme.card;
-    border-radius: 12px;
+    border-radius: Theme.r-card;
     border-width: 1px;
     border-color: Theme.card-border;
-    height: 76px;
-    HorizontalLayout {
-        padding: 16px;
-        spacing: 12px;
-        VerticalLayout {
-            alignment: center;
-            spacing: 4px;
-            HorizontalLayout {
-                spacing: 10px;
-                Text {
-                    text: root.comp.name;
-                    color: Theme.text-primary;
-                    font-size: 15px;
-                    font-weight: 700;
-                    vertical-alignment: center;
-                }
-                StatusPill {
-                    label: root.comp.status;
-                    ready: root.comp.ready;
-                    warn: root.comp.can-install;
-                }
-            }
+    drop-shadow-blur: 16px;
+    drop-shadow-color: Theme.shadow;
+    drop-shadow-offset-y: 4px;
+    height: 128px;
+    VerticalLayout {
+        padding: Theme.space16;
+        spacing: Theme.space8;
+        HorizontalLayout {
+            spacing: Theme.space8;
             Text {
-                text: root.comp.detail;
-                color: Theme.text-secondary;
-                font-size: 12px;
-                wrap: word-wrap;
+                text: root.comp.name;
+                color: Theme.text-primary;
+                font-size: Theme.fs-card;
+                font-weight: 600;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            Rectangle { horizontal-stretch: 1; }
+            StatusPill {
+                label: root.comp.status;
+                ready: root.comp.ready;
+                warn: root.comp.can-install;
             }
         }
-        Rectangle { horizontal-stretch: 1; }
-        if root.comp.can-install: VerticalLayout {
-            alignment: center;
-            ActionButton {
+        Text {
+            text: root.comp.detail;
+            color: Theme.text-secondary;
+            font-size: Theme.fs-sub;
+            wrap: word-wrap;
+            overflow: elide;
+            height: 34px;
+        }
+        Rectangle { vertical-stretch: 1; }
+        HorizontalLayout {
+            Rectangle { horizontal-stretch: 1; }
+            if root.comp.can-install: ActionButton {
                 label: root.comp.action-label;
                 width: 88px;
                 primary: false;
@@ -237,6 +430,48 @@ component ComponentCard inherits Rectangle {
                 clicked => { root.install(); }
             }
         }
+    }
+}
+
+component ComponentGroup inherits VerticalLayout {
+    in property <string> title;
+    in property <color> dot-color;
+    in property <[ComponentItem]> items;
+    callback install(string);
+    spacing: Theme.space12;
+    HorizontalLayout {
+        spacing: Theme.space8;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 10px;
+                height: 10px;
+                border-radius: 5px;
+                background: root.dot-color;
+            }
+        }
+        Text {
+            text: root.title;
+            color: Theme.text-primary;
+            font-size: Theme.fs-card;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+    }
+    // Two-column grid: render a row for every even index.
+    for item[i] in root.items: if Math.mod(i, 2) == 0: HorizontalLayout {
+        spacing: Theme.space12;
+        ComponentCard {
+            comp: root.items[i];
+            horizontal-stretch: 1;
+            install => { root.install(root.items[i].id); }
+        }
+        if i + 1 < root.items.length: ComponentCard {
+            comp: root.items[i + 1];
+            horizontal-stretch: 1;
+            install => { root.install(root.items[i + 1].id); }
+        }
+        if i + 1 >= root.items.length: Rectangle { horizontal-stretch: 1; }
     }
 }
 
@@ -248,10 +483,10 @@ component PathRow inherits VerticalLayout {
     Text {
         text: root.label;
         color: Theme.text-secondary;
-        font-size: 13px;
+        font-size: Theme.fs-body;
     }
     HorizontalLayout {
-        spacing: 8px;
+        spacing: Theme.space8;
         LineEdit {
             text <=> root.value;
             horizontal-stretch: 1;
@@ -259,13 +494,16 @@ component PathRow inherits VerticalLayout {
         }
         ActionButton {
             label: "浏览…";
-            width: 80px;
+            width: 88px;
             primary: false;
             clicked => { root.browse(); }
         }
     }
 }
 
+// ---------------------------------------------------------------------------
+// Main window
+// ---------------------------------------------------------------------------
 export component AppWindow inherits Window {
     title: "MirrorCenter";
     icon: @image-url("../assets/icon.png");
@@ -283,7 +521,9 @@ export component AppWindow inherits Window {
 
     in-out property <int> current-page: 0;
     in property <[DeviceItem]> devices;
-    in property <[ComponentItem]> components;
+    in property <[ComponentItem]> components-android;
+    in property <[ComponentItem]> components-harmony;
+    in property <[ComponentItem]> components-apple;
     in property <bool> scanning: false;
     in property <string> message: "";
     in property <bool> message-visible: false;
@@ -293,6 +533,7 @@ export component AppWindow inherits Window {
     in-out property <string> hnscrcpy-path;
     in-out property <string> hdc-path;
     in-out property <string> iphone-link-path;
+    in-out property <bool> show-scrcpy-console: false;
 
     callback refresh-devices();
     callback refresh-components();
@@ -304,6 +545,7 @@ export component AppWindow inherits Window {
     callback save-settings();
     callback dismiss-message();
     callback theme-changed(bool);
+    callback console-changed(bool);
 
     function toggle-theme() {
         Theme.dark = !Theme.dark;
@@ -317,8 +559,8 @@ export component AppWindow inherits Window {
             width: 210px;
             background: Theme.sidebar-bg;
             VerticalLayout {
-                padding: 24px;
-                spacing: 8px;
+                padding: Theme.space24;
+                spacing: Theme.space8;
                 // Brand lockup (transparent bg; variant follows theme)
                 if Theme.dark: Image {
                     source: @image-url("../assets/logo-dark.png");
@@ -335,9 +577,9 @@ export component AppWindow inherits Window {
                 Text {
                     text: "投屏启动器";
                     color: Theme.text-secondary;
-                    font-size: 12px;
+                    font-size: Theme.fs-sub;
                 }
-                Rectangle { height: 16px; }
+                Rectangle { height: Theme.space16; }
                 NavButton {
                     label: "设备";
                     active: root.current-page == 0;
@@ -359,22 +601,6 @@ export component AppWindow inherits Window {
                     clicked => { root.current-page = 3; }
                 }
                 Rectangle { vertical-stretch: 1; }
-                // Theme toggle
-                Rectangle {
-                    height: 38px;
-                    border-radius: 8px;
-                    background: theme-touch.has-hover ? Theme.hover-bg : transparent;
-                    theme-touch := TouchArea { clicked => { root.toggle-theme(); } }
-                    HorizontalLayout {
-                        padding-left: 16px;
-                        Text {
-                            text: Theme.dark ? "切换到浅色" : "切换到深色";
-                            color: Theme.text-secondary;
-                            font-size: 13px;
-                            vertical-alignment: center;
-                        }
-                    }
-                }
                 Text {
                     text: "Android · 鸿蒙 · iPhone\n有线 USB 投屏";
                     color: Theme.text-muted;
@@ -391,41 +617,49 @@ export component AppWindow inherits Window {
 
             // ===== 设备 page =====
             if root.current-page == 0: VerticalLayout {
-                padding: 24px;
-                spacing: 16px;
+                padding: Theme.space24;
+                spacing: Theme.space16;
                 HorizontalLayout {
-                    spacing: 12px;
+                    spacing: Theme.space12;
+                    // Extra right padding aligns the refresh button's right
+                    // edge with the 投屏 buttons (scrollbar gutter 16 +
+                    // card padding 20).
+                    padding-right: 36px;
                     VerticalLayout {
                         spacing: 2px;
                         Text {
                             text: "设备";
                             color: Theme.text-primary;
-                            font-size: 20px;
-                            font-weight: 700;
+                            font-size: Theme.fs-title;
+                            font-weight: 600;
                         }
                         Text {
                             text: "USB 有线连接 · 自动检测设备";
                             color: Theme.text-secondary;
-                            font-size: 12px;
+                            font-size: Theme.fs-sub;
                         }
                     }
                     Rectangle { horizontal-stretch: 1; }
                     if root.scanning: Text {
                         text: "正在检测…";
                         color: Theme.text-secondary;
-                        font-size: 13px;
+                        font-size: Theme.fs-body;
                         vertical-alignment: center;
                     }
                     ActionButton {
                         label: "刷新设备";
-                        width: 100px;
+                        width: 104px;
                         clicked => { root.refresh-devices(); }
                     }
                 }
                 if root.devices.length == 0: VerticalLayout {
                     alignment: center;
-                    spacing: 8px;
+                    spacing: Theme.space12;
                     vertical-stretch: 1;
+                    HorizontalLayout {
+                        alignment: center;
+                        MonitorIcon { }
+                    }
                     Text {
                         text: "未检测到设备";
                         color: Theme.text-primary;
@@ -436,7 +670,7 @@ export component AppWindow inherits Window {
                     Text {
                         text: "请用 USB 线连接手机，并确认：\n安卓已开启 USB 调试并点「允许」；鸿蒙已开启 USB 调试；iPhone 已点「信任」且开发者模式已打开。";
                         color: Theme.text-secondary;
-                        font-size: 13px;
+                        font-size: Theme.fs-body;
                         horizontal-alignment: center;
                         wrap: word-wrap;
                     }
@@ -444,8 +678,10 @@ export component AppWindow inherits Window {
                 if root.devices.length > 0: ScrollView {
                     vertical-stretch: 1;
                     VerticalLayout {
-                        width: parent.width;
-                        spacing: 12px;
+                        // 16px gutter reserved for the scrollbar so it
+                        // never overlaps the cards.
+                        width: parent.width - 16px;
+                        spacing: Theme.space16;
                         for device[i] in root.devices: DeviceCard {
                             device: device;
                             launch => { root.launch-device(i); }
@@ -456,39 +692,42 @@ export component AppWindow inherits Window {
 
             // ===== 组件 page =====
             if root.current-page == 1: VerticalLayout {
-                padding: 24px;
-                spacing: 16px;
+                padding: Theme.space24;
+                spacing: Theme.space16;
                 HorizontalLayout {
-                    spacing: 12px;
+                    spacing: Theme.space12;
+                    // Align header buttons with card right edges
+                    // (scrollbar gutter).
+                    padding-right: 16px;
                     VerticalLayout {
                         spacing: 2px;
                         Text {
                             text: "组件";
                             color: Theme.text-primary;
-                            font-size: 20px;
-                            font-weight: 700;
+                            font-size: Theme.fs-title;
+                            font-weight: 600;
                         }
                         Text {
                             text: "投屏组件状态，缺失时可一键安装";
                             color: Theme.text-secondary;
-                            font-size: 12px;
+                            font-size: Theme.fs-sub;
                         }
                     }
                     Rectangle { horizontal-stretch: 1; }
                     ActionButton {
                         label: "一键安装苹果驱动与解码器";
-                        width: 210px;
+                        width: 216px;
                         clicked => { root.install-apple(); }
                     }
                     ActionButton {
                         label: "部署 DDI";
-                        width: 100px;
+                        width: 104px;
                         primary: false;
                         clicked => { root.deploy-ddi(); }
                     }
                     ActionButton {
                         label: "刷新状态";
-                        width: 100px;
+                        width: 104px;
                         primary: false;
                         clicked => { root.refresh-components(); }
                     }
@@ -496,17 +735,32 @@ export component AppWindow inherits Window {
                 Text {
                     text: "提示：iPhone 的 DDI 必须先在有网电脑上装入手机（签名无法离线生成）；手机重启后 DDI 失效，需回有网电脑重装。";
                     color: Theme.warn;
-                    font-size: 12px;
+                    font-size: Theme.fs-sub;
                     wrap: word-wrap;
                 }
                 ScrollView {
                     vertical-stretch: 1;
                     VerticalLayout {
-                        width: parent.width;
-                        spacing: 12px;
-                        for comp in root.components: ComponentCard {
-                            comp: comp;
-                            install => { root.install-component(comp.id); }
+                        // 16px gutter reserved for the scrollbar.
+                        width: parent.width - 16px;
+                        spacing: Theme.space24;
+                        ComponentGroup {
+                            title: "安卓";
+                            dot-color: PlatformColors.android;
+                            items: root.components-android;
+                            install(id) => { root.install-component(id); }
+                        }
+                        ComponentGroup {
+                            title: "鸿蒙";
+                            dot-color: PlatformColors.harmony;
+                            items: root.components-harmony;
+                            install(id) => { root.install-component(id); }
+                        }
+                        ComponentGroup {
+                            title: "苹果";
+                            dot-color: PlatformColors.iphone;
+                            items: root.components-apple;
+                            install(id) => { root.install-component(id); }
                         }
                     }
                 }
@@ -514,47 +768,112 @@ export component AppWindow inherits Window {
 
             // ===== 设置 page =====
             if root.current-page == 2: VerticalLayout {
-                padding: 24px;
-                spacing: 18px;
+                padding: Theme.space24;
+                spacing: Theme.space16;
                 Text {
                     text: "设置";
                     color: Theme.text-primary;
-                    font-size: 20px;
-                    font-weight: 700;
+                    font-size: Theme.fs-title;
+                    font-weight: 600;
                 }
-                Text {
-                    text: "工具路径（留空时自动查找 MirrorCenter 同目录的子文件夹和系统安装位置）";
-                    color: Theme.text-secondary;
-                    font-size: 12px;
-                    wrap: word-wrap;
+                // Tool paths card
+                Rectangle {
+                    background: Theme.card;
+                    border-radius: Theme.r-card;
+                    border-width: 1px;
+                    border-color: Theme.card-border;
+                    drop-shadow-blur: 16px;
+                    drop-shadow-color: Theme.shadow;
+                    drop-shadow-offset-y: 4px;
+                    VerticalLayout {
+                        padding: 20px;
+                        spacing: Theme.space16;
+                        Text {
+                            text: "工具路径";
+                            color: Theme.text-primary;
+                            font-size: Theme.fs-card;
+                            font-weight: 600;
+                        }
+                        Text {
+                            text: "留空时自动查找 MirrorCenter 同目录的子文件夹和系统安装位置";
+                            color: Theme.text-secondary;
+                            font-size: Theme.fs-sub;
+                            wrap: word-wrap;
+                        }
+                        PathRow {
+                            label: "scrcpy.exe 路径";
+                            value <=> root.scrcpy-path;
+                            browse => { root.browse-path("scrcpy"); }
+                        }
+                        PathRow {
+                            label: "adb.exe 路径";
+                            value <=> root.adb-path;
+                            browse => { root.browse-path("adb"); }
+                        }
+                        PathRow {
+                            label: "hnscrcpy.exe 路径";
+                            value <=> root.hnscrcpy-path;
+                            browse => { root.browse-path("hnscrcpy"); }
+                        }
+                        PathRow {
+                            label: "hdc.exe 路径";
+                            value <=> root.hdc-path;
+                            browse => { root.browse-path("hdc"); }
+                        }
+                        PathRow {
+                            label: "iPhone Link 程序路径";
+                            value <=> root.iphone-link-path;
+                            browse => { root.browse-path("iphone_link"); }
+                        }
+                    }
                 }
-                PathRow {
-                    label: "scrcpy.exe 路径";
-                    value <=> root.scrcpy-path;
-                    browse => { root.browse-path("scrcpy"); }
-                }
-                PathRow {
-                    label: "adb.exe 路径";
-                    value <=> root.adb-path;
-                    browse => { root.browse-path("adb"); }
-                }
-                PathRow {
-                    label: "hnscrcpy.exe 路径";
-                    value <=> root.hnscrcpy-path;
-                    browse => { root.browse-path("hnscrcpy"); }
-                }
-                PathRow {
-                    label: "hdc.exe 路径";
-                    value <=> root.hdc-path;
-                    browse => { root.browse-path("hdc"); }
-                }
-                PathRow {
-                    label: "iPhone Link 程序路径";
-                    value <=> root.iphone-link-path;
-                    browse => { root.browse-path("iphone_link"); }
+                // Launch options card
+                Rectangle {
+                    background: Theme.card;
+                    border-radius: Theme.r-card;
+                    border-width: 1px;
+                    border-color: Theme.card-border;
+                    drop-shadow-blur: 16px;
+                    drop-shadow-color: Theme.shadow;
+                    drop-shadow-offset-y: 4px;
+                    VerticalLayout {
+                        padding: 20px;
+                        spacing: Theme.space12;
+                        Text {
+                            text: "启动选项";
+                            color: Theme.text-primary;
+                            font-size: Theme.fs-card;
+                            font-weight: 600;
+                        }
+                        HorizontalLayout {
+                            spacing: Theme.space16;
+                            VerticalLayout {
+                                spacing: Theme.space4;
+                                Text {
+                                    text: "显示 scrcpy 控制台";
+                                    color: Theme.text-primary;
+                                    font-size: Theme.fs-body;
+                                }
+                                Text {
+                                    text: "开启后投屏时会同时弹出 scrcpy 的命令行窗口（可看日志）；默认隐藏";
+                                    color: Theme.text-secondary;
+                                    font-size: Theme.fs-sub;
+                                    wrap: word-wrap;
+                                }
+                            }
+                            Rectangle { horizontal-stretch: 1; }
+                            VerticalLayout {
+                                alignment: center;
+                                ToggleSwitch {
+                                    checked <=> root.show-scrcpy-console;
+                                    toggled(show) => { root.console-changed(show); }
+                                }
+                            }
+                        }
+                    }
                 }
                 HorizontalLayout {
-                    spacing: 12px;
+                    spacing: Theme.space12;
                     ActionButton {
                         label: "保存设置";
                         width: 110px;
@@ -563,7 +882,7 @@ export component AppWindow inherits Window {
                     Text {
                         text: "设置保存在 MirrorCenter.exe 同目录的 mirrorcenter.toml";
                         color: Theme.text-muted;
-                        font-size: 12px;
+                        font-size: Theme.fs-sub;
                         vertical-alignment: center;
                     }
                 }
@@ -572,17 +891,17 @@ export component AppWindow inherits Window {
 
             // ===== 关于 page =====
             if root.current-page == 3: VerticalLayout {
-                padding: 24px;
-                spacing: 16px;
+                padding: Theme.space24;
+                spacing: Theme.space16;
                 Text {
                     text: "关于";
                     color: Theme.text-primary;
-                    font-size: 20px;
-                    font-weight: 700;
+                    font-size: Theme.fs-title;
+                    font-weight: 600;
                 }
                 VerticalLayout {
                     alignment: center;
-                    spacing: 14px;
+                    spacing: Theme.space16;
                     vertical-stretch: 1;
                     HorizontalLayout {
                         alignment: center;
@@ -604,14 +923,30 @@ export component AppWindow inherits Window {
                         text: "MirrorCenter";
                         color: Theme.text-primary;
                         font-size: 24px;
-                        font-weight: 700;
+                        font-weight: 600;
                         horizontal-alignment: center;
                     }
                     Text {
                         text: "版本 " + root.app-version;
                         color: Theme.text-secondary;
-                        font-size: 13px;
+                        font-size: Theme.fs-body;
                         horizontal-alignment: center;
+                    }
+                    // Theme toggle directly below the version number.
+                    VerticalLayout {
+                        spacing: Theme.space8;
+                        HorizontalLayout {
+                            alignment: center;
+                            ThemeToggleButton {
+                                clicked => { root.toggle-theme(); }
+                            }
+                        }
+                        Text {
+                            text: "切换主题";
+                            color: Theme.text-muted;
+                            font-size: Theme.fs-sub;
+                            horizontal-alignment: center;
+                        }
                     }
                     Text {
                         text: "三合一投屏启动器：Android / 鸿蒙 / iPhone";
@@ -622,7 +957,7 @@ export component AppWindow inherits Window {
                     Text {
                         text: "https://github.com/zhengyu0715-maker/MirrorCenter";
                         color: Theme.link;
-                        font-size: 13px;
+                        font-size: Theme.fs-body;
                         horizontal-alignment: center;
                     }
                 }
@@ -640,12 +975,15 @@ export component AppWindow inherits Window {
             x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
             background: Theme.dialog-bg;
-            border-radius: 12px;
+            border-radius: Theme.r-hero;
             border-width: 1px;
             border-color: Theme.card-border;
+            drop-shadow-blur: 24px;
+            drop-shadow-color: #00000059;
+            drop-shadow-offset-y: 8px;
             VerticalLayout {
                 padding: 20px;
-                spacing: 12px;
+                spacing: Theme.space12;
                 Text {
                     text: "提示";
                     color: Theme.text-primary;
@@ -655,7 +993,7 @@ export component AppWindow inherits Window {
                 Text {
                     text: root.message;
                     color: Theme.text-secondary;
-                    font-size: 13px;
+                    font-size: Theme.fs-body;
                     wrap: word-wrap;
                     vertical-stretch: 1;
                 }

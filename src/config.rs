@@ -22,6 +22,9 @@ pub struct Config {
     /// UI theme: "dark" (default) or "light".
     #[serde(default = "default_theme")]
     pub theme: String,
+    /// Show the scrcpy console window when launching (default: hidden).
+    #[serde(default)]
+    pub show_scrcpy_console: bool,
 }
 
 fn default_theme() -> String {
@@ -33,6 +36,7 @@ impl Default for Config {
         Config {
             tools: Tools::default(),
             theme: default_theme(),
+            show_scrcpy_console: false,
         }
     }
 }
