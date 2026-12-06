@@ -212,12 +212,19 @@ component PathRow inherits VerticalLayout {
 
 export component AppWindow inherits Window {
     title: "MirrorCenter";
+    icon: @image-url("../assets/icon.png");
     preferred-width: 1120px;
     preferred-height: 740px;
     min-width: 900px;
     min-height: 600px;
     background: #0f1218;
     default-font-family: "Microsoft YaHei UI";
+
+    // Brand logo follows the color scheme. The UI is dark-only for now,
+    // so this defaults to dark; flip it when a light theme is added and
+    // the light logo variant (assets/logo-light.png) will be used.
+    in-out property <bool> dark-theme: true;
+    in property <string> app-version: "0.1.0";
 
     in-out property <int> current-page: 0;
     in property <[DeviceItem]> devices;
@@ -250,11 +257,18 @@ export component AppWindow inherits Window {
             VerticalLayout {
                 padding: 20px;
                 spacing: 8px;
-                Text {
-                    text: "MirrorCenter";
-                    color: #ffffff;
-                    font-size: 20px;
-                    font-weight: 700;
+                // Brand lockup (transparent bg; variant follows dark-theme)
+                if root.dark-theme: Image {
+                    source: @image-url("../assets/logo-dark.png");
+                    width: 170px;
+                    height: 95px;
+                    image-fit: contain;
+                }
+                if !root.dark-theme: Image {
+                    source: @image-url("../assets/logo-light.png");
+                    width: 170px;
+                    height: 95px;
+                    image-fit: contain;
                 }
                 Text {
                     text: "投屏启动器";
@@ -276,6 +290,11 @@ export component AppWindow inherits Window {
                     label: "设置";
                     active: root.current-page == 2;
                     clicked => { root.current-page = 2; }
+                }
+                NavButton {
+                    label: "关于";
+                    active: root.current-page == 3;
+                    clicked => { root.current-page = 3; }
                 }
                 Rectangle { vertical-stretch: 1; }
                 Text {
@@ -457,6 +476,64 @@ export component AppWindow inherits Window {
                     }
                 }
                 Rectangle { vertical-stretch: 1; }
+            }
+
+            // ===== 关于 page =====
+            if root.current-page == 3: VerticalLayout {
+                padding: 24px;
+                spacing: 16px;
+                Text {
+                    text: "关于";
+                    color: #eef1f6;
+                    font-size: 22px;
+                    font-weight: 700;
+                }
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 14px;
+                    vertical-stretch: 1;
+                    HorizontalLayout {
+                        alignment: center;
+                        // Transparent-bg lockup: page color shows through.
+                        if root.dark-theme: Image {
+                            source: @image-url("../assets/logo-dark.png");
+                            width: 440px;
+                            height: 246px;
+                            image-fit: contain;
+                        }
+                        if !root.dark-theme: Image {
+                            source: @image-url("../assets/logo-light.png");
+                            width: 440px;
+                            height: 246px;
+                            image-fit: contain;
+                        }
+                    }
+                    Text {
+                        text: "MirrorCenter";
+                        color: #eef1f6;
+                        font-size: 24px;
+                        font-weight: 700;
+                        horizontal-alignment: center;
+                    }
+                    Text {
+                        text: "版本 " + root.app-version;
+                        color: #8b93a3;
+                        font-size: 13px;
+                        horizontal-alignment: center;
+                    }
+                    Text {
+                        text: "三合一投屏启动器：Android / 鸿蒙 / iPhone";
+                        color: #c3cad8;
+                        font-size: 14px;
+                        horizontal-alignment: center;
+                    }
+                    Text {
+                        text: "https://github.com/zhengyu0715-maker/MirrorCenter";
+                        color: #5f8dd3;
+                        font-size: 13px;
+                        horizontal-alignment: center;
+                    }
+                }
             }
         }
     }

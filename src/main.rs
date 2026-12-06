@@ -152,6 +152,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     let app = AppWindow::new()?;
+    app.set_app_version(env!("CARGO_PKG_VERSION").into());
 
     let mut cfg = config::Config::load();
     let tools = detect::resolve(&cfg);
