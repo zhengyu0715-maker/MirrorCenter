@@ -1,0 +1,506 @@
+import { LineEdit, ScrollView, Palette, ColorScheme } from "std-widgets.slint";
+
+export struct DeviceItem {
+    name: string,
+    platform: string,       // "Android" | "HarmonyOS" | "iPhone"
+    platform-label: string, // 安卓 / 鸿蒙 / iPhone
+    status: string,
+    serial: string,
+    hint: string,
+    can-launch: bool,
+}
+
+export struct ComponentItem {
+    id: string,
+    name: string,
+    status: string, // 就绪 / 缺失 / 未安装（有安装包） / 待部署
+    detail: string,
+    ready: bool,
+    can-install: bool,
+    action-label: string,
+}
+
+component NavButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> active;
+    callback clicked;
+    height: 42px;
+    border-radius: 8px;
+    background: root.active ? #24304a : (touch.has-hover ? #1c2434 : transparent);
+    touch := TouchArea { clicked => { root.clicked(); } }
+    HorizontalLayout {
+        padding-left: 16px;
+        Text {
+            text: root.label;
+            color: root.active ? #ffffff : #aab3c5;
+            font-size: 14px;
+            vertical-alignment: center;
+        }
+    }
+}
+
+component ActionButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> primary: true;
+    in property <bool> enabled: true;
+    callback clicked;
+    height: 34px;
+    min-width: 88px;
+    border-radius: 8px;
+    background: !root.enabled ? #2a3140 : (root.primary ? (touch.has-hover ? #2f6fe0 : #3b82f6) : (touch.has-hover ? #2c3547 : #232a38));
+    touch := TouchArea {
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+    Text {
+        text: root.label;
+        color: root.enabled ? #ffffff : #7c8598;
+        font-size: 13px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+component StatusPill inherits Rectangle {
+    in property <string> label;
+    in property <bool> ready;
+    in property <bool> warn;
+    height: 24px;
+    min-width: 64px;
+    border-radius: 12px;
+    background: root.ready ? #1d3a24 : (root.warn ? #3a2f1d : #3a1d1d);
+    Text {
+        text: root.label;
+        color: root.ready ? #4ade80 : (root.warn ? #fbbf24 : #f87171);
+        font-size: 12px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+component DeviceCard inherits Rectangle {
+    in property <DeviceItem> device;
+    callback launch;
+    background: #171c26;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: #252d3d;
+    height: 96px;
+    HorizontalLayout {
+        padding: 16px;
+        spacing: 14px;
+        Rectangle {
+            width: 56px;
+            height: 56px;
+            border-radius: 12px;
+            background: root.device.platform == "Android" ? #1d3a24 : (root.device.platform == "HarmonyOS" ? #3a1d2b : #1d2b3a);
+            Text {
+                text: root.device.platform == "Android" ? "A" : (root.device.platform == "HarmonyOS" ? "H" : "i");
+                color: #ffffff;
+                font-size: 24px;
+                font-weight: 700;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 4px;
+            Text {
+                text: root.device.name;
+                color: #eef1f6;
+                font-size: 16px;
+                font-weight: 600;
+            }
+            Text {
+                text: root.device.platform-label + " · " + root.device.status + (root.device.serial != "" ? " · " + root.device.serial : "");
+                color: #8b93a3;
+                font-size: 12px;
+            }
+            if root.device.hint != "": Text {
+                text: root.device.hint;
+                color: #fbbf24;
+                font-size: 12px;
+            }
+        }
+        Rectangle { horizontal-stretch: 1; }
+        VerticalLayout {
+            alignment: center;
+            ActionButton {
+                label: "投屏";
+                width: 88px;
+                enabled: root.device.can-launch;
+                clicked => { root.launch(); }
+            }
+        }
+    }
+}
+
+component ComponentCard inherits Rectangle {
+    in property <ComponentItem> comp;
+    callback install;
+    background: #171c26;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: #252d3d;
+    height: 76px;
+    HorizontalLayout {
+        padding: 14px;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            spacing: 4px;
+            HorizontalLayout {
+                spacing: 10px;
+                Text {
+                    text: root.comp.name;
+                    color: #eef1f6;
+                    font-size: 14px;
+                    font-weight: 600;
+                    vertical-alignment: center;
+                }
+                StatusPill {
+                    label: root.comp.status;
+                    ready: root.comp.ready;
+                    warn: root.comp.can-install;
+                }
+            }
+            Text {
+                text: root.comp.detail;
+                color: #8b93a3;
+                font-size: 12px;
+                wrap: word-wrap;
+            }
+        }
+        Rectangle { horizontal-stretch: 1; }
+        if root.comp.can-install: VerticalLayout {
+            alignment: center;
+            ActionButton {
+                label: root.comp.action-label;
+                width: 88px;
+                clicked => { root.install(); }
+            }
+        }
+    }
+}
+
+component PathRow inherits VerticalLayout {
+    in property <string> label;
+    in-out property <string> value;
+    callback browse;
+    spacing: 6px;
+    Text {
+        text: root.label;
+        color: #aab3c5;
+        font-size: 13px;
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        LineEdit {
+            text <=> root.value;
+            horizontal-stretch: 1;
+            placeholder-text: "留空则自动查找同目录组件";
+        }
+        ActionButton {
+            label: "浏览…";
+            width: 80px;
+            primary: false;
+            clicked => { root.browse(); }
+        }
+    }
+}
+
+export component AppWindow inherits Window {
+    title: "MirrorCenter";
+    width: 1120px;
+    height: 740px;
+    min-width: 900px;
+    min-height: 600px;
+    background: #0f1218;
+    default-font-family: "Microsoft YaHei UI";
+
+    in-out property <int> current-page: 0;
+    in property <[DeviceItem]> devices;
+    in property <[ComponentItem]> components;
+    in property <bool> scanning: false;
+    in property <string> message: "";
+    in property <bool> message-visible: false;
+
+    in-out property <string> scrcpy-path;
+    in-out property <string> adb-path;
+    in-out property <string> hnscrcpy-path;
+    in-out property <string> hdc-path;
+    in-out property <string> iphone-link-path;
+
+    callback refresh-devices();
+    callback refresh-components();
+    callback launch-device(int);
+    callback install-component(string);
+    callback install-apple();
+    callback deploy-ddi();
+    callback browse-path(string);
+    callback save-settings();
+    callback dismiss-message();
+
+    init => { Palette.color-scheme = ColorScheme.dark; }
+
+    HorizontalLayout {
+        // ---------- Sidebar ----------
+        Rectangle {
+            width: 210px;
+            background: #12161f;
+            VerticalLayout {
+                padding: 20px;
+                spacing: 8px;
+                Text {
+                    text: "MirrorCenter";
+                    color: #ffffff;
+                    font-size: 20px;
+                    font-weight: 700;
+                }
+                Text {
+                    text: "投屏启动器";
+                    color: #8b93a3;
+                    font-size: 12px;
+                }
+                Rectangle { height: 16px; }
+                NavButton {
+                    label: "设备";
+                    active: root.current-page == 0;
+                    clicked => { root.current-page = 0; }
+                }
+                NavButton {
+                    label: "组件";
+                    active: root.current-page == 1;
+                    clicked => { root.current-page = 1; }
+                }
+                NavButton {
+                    label: "设置";
+                    active: root.current-page == 2;
+                    clicked => { root.current-page = 2; }
+                }
+                Rectangle { vertical-stretch: 1; }
+                Text {
+                    text: "Android · 鸿蒙 · iPhone\n有线 USB 投屏";
+                    color: #5f6879;
+                    font-size: 11px;
+                    wrap: word-wrap;
+                }
+            }
+        }
+
+        // ---------- Main ----------
+        Rectangle {
+            background: #0f1218;
+            horizontal-stretch: 1;
+
+            // ===== 设备 page =====
+            if root.current-page == 0: VerticalLayout {
+                padding: 24px;
+                spacing: 16px;
+                HorizontalLayout {
+                    spacing: 12px;
+                    Text {
+                        text: "设备";
+                        color: #eef1f6;
+                        font-size: 22px;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                    }
+                    Rectangle { horizontal-stretch: 1; }
+                    if root.scanning: Text {
+                        text: "正在检测…";
+                        color: #8b93a3;
+                        font-size: 13px;
+                        vertical-alignment: center;
+                    }
+                    ActionButton {
+                        label: "刷新设备";
+                        width: 100px;
+                        clicked => { root.refresh-devices(); }
+                    }
+                }
+                if root.devices.length == 0: VerticalLayout {
+                    alignment: center;
+                    spacing: 8px;
+                    vertical-stretch: 1;
+                    Text {
+                        text: "未检测到设备";
+                        color: #c3cad8;
+                        font-size: 18px;
+                        font-weight: 600;
+                        horizontal-alignment: center;
+                    }
+                    Text {
+                        text: "请用 USB 线连接手机，并确认：\n安卓已开启 USB 调试并点「允许」；鸿蒙已开启 USB 调试；iPhone 已点「信任」且开发者模式已打开。";
+                        color: #8b93a3;
+                        font-size: 13px;
+                        horizontal-alignment: center;
+                        wrap: word-wrap;
+                    }
+                }
+                if root.devices.length > 0: ScrollView {
+                    vertical-stretch: 1;
+                    VerticalLayout {
+                        width: parent.width;
+                        spacing: 12px;
+                        for device[i] in root.devices: DeviceCard {
+                            device: device;
+                            launch => { root.launch-device(i); }
+                        }
+                    }
+                }
+            }
+
+            // ===== 组件 page =====
+            if root.current-page == 1: VerticalLayout {
+                padding: 24px;
+                spacing: 16px;
+                HorizontalLayout {
+                    spacing: 12px;
+                    Text {
+                        text: "组件";
+                        color: #eef1f6;
+                        font-size: 22px;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                    }
+                    Rectangle { horizontal-stretch: 1; }
+                    ActionButton {
+                        label: "一键安装苹果驱动与解码器";
+                        width: 210px;
+                        clicked => { root.install-apple(); }
+                    }
+                    ActionButton {
+                        label: "部署 DDI";
+                        width: 100px;
+                        primary: false;
+                        clicked => { root.deploy-ddi(); }
+                    }
+                    ActionButton {
+                        label: "刷新状态";
+                        width: 100px;
+                        primary: false;
+                        clicked => { root.refresh-components(); }
+                    }
+                }
+                Text {
+                    text: "提示：iPhone 的 DDI 必须先在有网电脑上装入手机（签名无法离线生成）；手机重启后 DDI 失效，需回有网电脑重装。";
+                    color: #fbbf24;
+                    font-size: 12px;
+                    wrap: word-wrap;
+                }
+                ScrollView {
+                    vertical-stretch: 1;
+                    VerticalLayout {
+                        width: parent.width;
+                        spacing: 12px;
+                        for comp in root.components: ComponentCard {
+                            comp: comp;
+                            install => { root.install-component(comp.id); }
+                        }
+                    }
+                }
+            }
+
+            // ===== 设置 page =====
+            if root.current-page == 2: VerticalLayout {
+                padding: 24px;
+                spacing: 18px;
+                Text {
+                    text: "设置";
+                    color: #eef1f6;
+                    font-size: 22px;
+                    font-weight: 700;
+                }
+                Text {
+                    text: "工具路径（留空时自动查找 MirrorCenter 同目录的子文件夹和系统安装位置）";
+                    color: #8b93a3;
+                    font-size: 12px;
+                    wrap: word-wrap;
+                }
+                PathRow {
+                    label: "scrcpy.exe 路径";
+                    value <=> root.scrcpy-path;
+                    browse => { root.browse-path("scrcpy"); }
+                }
+                PathRow {
+                    label: "adb.exe 路径";
+                    value <=> root.adb-path;
+                    browse => { root.browse-path("adb"); }
+                }
+                PathRow {
+                    label: "hnscrcpy.exe 路径";
+                    value <=> root.hnscrcpy-path;
+                    browse => { root.browse-path("hnscrcpy"); }
+                }
+                PathRow {
+                    label: "hdc.exe 路径";
+                    value <=> root.hdc-path;
+                    browse => { root.browse-path("hdc"); }
+                }
+                PathRow {
+                    label: "iPhone Link 程序路径";
+                    value <=> root.iphone-link-path;
+                    browse => { root.browse-path("iphone_link"); }
+                }
+                HorizontalLayout {
+                    spacing: 12px;
+                    ActionButton {
+                        label: "保存设置";
+                        width: 110px;
+                        clicked => { root.save-settings(); }
+                    }
+                    Text {
+                        text: "设置保存在 MirrorCenter.exe 同目录的 mirrorcenter.toml";
+                        color: #5f6879;
+                        font-size: 12px;
+                        vertical-alignment: center;
+                    }
+                }
+                Rectangle { vertical-stretch: 1; }
+            }
+        }
+    }
+
+    // ---------- Message dialog ----------
+    if root.message-visible: Rectangle {
+        background: #00000099;
+        TouchArea { }
+        Rectangle {
+            width: 440px;
+            height: 200px;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            background: #1c222f;
+            border-radius: 12px;
+            border-width: 1px;
+            border-color: #2c3547;
+            VerticalLayout {
+                padding: 20px;
+                spacing: 12px;
+                Text {
+                    text: "提示";
+                    color: #eef1f6;
+                    font-size: 16px;
+                    font-weight: 600;
+                }
+                Text {
+                    text: root.message;
+                    color: #c3cad8;
+                    font-size: 13px;
+                    wrap: word-wrap;
+                    vertical-stretch: 1;
+                }
+                HorizontalLayout {
+                    alignment: end;
+                    ActionButton {
+                        label: "知道了";
+                        width: 96px;
+                        clicked => { root.dismiss-message(); }
+                    }
+                }
+            }
+        }
+    }
+}

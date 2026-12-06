@@ -1,0 +1,32 @@
+name: Build MirrorCenter
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build
+        run: cargo build --release
+
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item target\release\mirrorcenter.exe dist\MirrorCenter.exe
+          Copy-Item README.md dist\README.md
+          Compress-Archive -Path dist\* -DestinationPath MirrorCenter-windows-x64.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MirrorCenter-windows-x64
+          path: MirrorCenter-windows-x64.zip

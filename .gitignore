@@ -1,0 +1,12 @@
+/target
+/dist
+*.zip
+mirrorcenter.toml
+
+# Third-party components are assembled locally, never committed
+/scrcpy/
+/hnscrcpy/
+/iPhoneLink/
+/ddi/
+/drivers/
+/codecs/

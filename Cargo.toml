@@ -1,0 +1,19 @@
+[package]
+name = "mirrorcenter"
+version = "0.1.0"
+edition = "2021"
+description = "MirrorCenter - Windows screen-mirroring launcher for Android / HarmonyOS / iPhone"
+license = "MIT"
+
+[dependencies]
+slint = "1"
+serde = { version = "1", features = ["derive"] }
+toml = "0.8"
+rfd = "0.15"
+
+[build-dependencies]
+slint-build = "1"
+winres = "0.1"
+
+[profile.release]
+opt-level = 2
