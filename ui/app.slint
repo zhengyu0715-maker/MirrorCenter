@@ -1,4 +1,4 @@
-import { LineEdit, ScrollView, Palette, ColorScheme } from "std-widgets.slint";
+import { LineEdit, ScrollView } from "std-widgets.slint";
 
 export struct DeviceItem {
     name: string,
@@ -241,8 +241,6 @@ export component AppWindow inherits Window {
     callback browse-path(string);
     callback save-settings();
     callback dismiss-message();
-
-    init => { Palette.color-scheme = ColorScheme.dark; }
 
     HorizontalLayout {
         // ---------- Sidebar ----------
