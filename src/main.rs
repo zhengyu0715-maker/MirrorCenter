@@ -38,6 +38,14 @@ fn to_device_item(d: &devices::Device) -> DeviceItem {
     }
 }
 
+/// Pair component items into rows of two for the two-column grid.
+fn to_rows(items: Vec<ComponentItem>) -> Vec<slint::ModelRc<ComponentItem>> {
+    items
+        .chunks(2)
+        .map(|chunk| Rc::new(VecModel::from(chunk.to_vec())) as slint::ModelRc<ComponentItem>)
+        .collect()
+}
+
 fn to_component_item(c: &components::ComponentStatus) -> ComponentItem {
     ComponentItem {
         id: c.id.into(),
@@ -115,9 +123,9 @@ fn refresh_components(weak: Weak<AppWindow>, state: SharedState) {
                         _ => apple.push(item),
                     }
                 }
-                app.set_components_android(Rc::new(VecModel::from(android)).into());
-                app.set_components_harmony(Rc::new(VecModel::from(harmony)).into());
-                app.set_components_apple(Rc::new(VecModel::from(apple)).into());
+                app.set_component_rows_android(Rc::new(VecModel::from(to_rows(android))).into());
+                app.set_component_rows_harmony(Rc::new(VecModel::from(to_rows(harmony))).into());
+                app.set_component_rows_apple(Rc::new(VecModel::from(to_rows(apple))).into());
             }
         });
     });

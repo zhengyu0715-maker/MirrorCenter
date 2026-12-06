@@ -436,7 +436,8 @@ component ComponentCard inherits Rectangle {
 component ComponentGroup inherits VerticalLayout {
     in property <string> title;
     in property <color> dot-color;
-    in property <[ComponentItem]> items;
+    // Rows of up to two cards (paired in Rust).
+    in property <[[ComponentItem]]> rows;
     callback install(string);
     spacing: Theme.space12;
     HorizontalLayout {
@@ -458,20 +459,14 @@ component ComponentGroup inherits VerticalLayout {
             vertical-alignment: center;
         }
     }
-    // Two-column grid: render a row for every even index.
-    for item[i] in root.items: if Math.mod(i, 2) == 0: HorizontalLayout {
+    for row in root.rows: HorizontalLayout {
         spacing: Theme.space12;
-        ComponentCard {
-            comp: root.items[i];
+        for comp in row: ComponentCard {
+            comp: comp;
             horizontal-stretch: 1;
-            install => { root.install(root.items[i].id); }
+            install => { root.install(comp.id); }
         }
-        if i + 1 < root.items.length: ComponentCard {
-            comp: root.items[i + 1];
-            horizontal-stretch: 1;
-            install => { root.install(root.items[i + 1].id); }
-        }
-        if i + 1 >= root.items.length: Rectangle { horizontal-stretch: 1; }
+        if row.length == 1: Rectangle { horizontal-stretch: 1; }
     }
 }
 
@@ -521,9 +516,9 @@ export component AppWindow inherits Window {
 
     in-out property <int> current-page: 0;
     in property <[DeviceItem]> devices;
-    in property <[ComponentItem]> components-android;
-    in property <[ComponentItem]> components-harmony;
-    in property <[ComponentItem]> components-apple;
+    in property <[[ComponentItem]]> component-rows-android;
+    in property <[[ComponentItem]]> component-rows-harmony;
+    in property <[[ComponentItem]]> component-rows-apple;
     in property <bool> scanning: false;
     in property <string> message: "";
     in property <bool> message-visible: false;
@@ -747,19 +742,19 @@ export component AppWindow inherits Window {
                         ComponentGroup {
                             title: "安卓";
                             dot-color: PlatformColors.android;
-                            items: root.components-android;
+                            rows: root.component-rows-android;
                             install(id) => { root.install-component(id); }
                         }
                         ComponentGroup {
                             title: "鸿蒙";
                             dot-color: PlatformColors.harmony;
-                            items: root.components-harmony;
+                            rows: root.component-rows-harmony;
                             install(id) => { root.install-component(id); }
                         }
                         ComponentGroup {
                             title: "苹果";
                             dot-color: PlatformColors.iphone;
-                            items: root.components-apple;
+                            rows: root.component-rows-apple;
                             install(id) => { root.install-component(id); }
                         }
                     }
