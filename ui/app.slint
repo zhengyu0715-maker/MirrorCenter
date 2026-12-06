@@ -20,19 +20,60 @@ export struct ComponentItem {
     action-label: string,
 }
 
+// Design tokens. Brand accent is NatGeo yellow #FFCC00 in both themes.
+export global Theme {
+    in-out property <bool> dark: true;
+
+    out property <color> accent: #FFCC00;
+    out property <color> accent-hover: #FFD633;
+    out property <color> on-accent: #1A1A1A;
+
+    out property <color> bg: dark ? #0F1115 : #F5F6F8;
+    out property <color> sidebar-bg: dark ? #14171F : #ECEEF3;
+    out property <color> card: dark ? #1A1D24 : #FFFFFF;
+    out property <color> card-border: dark ? #FFFFFF14 : #E1E5EC;
+    out property <color> dialog-bg: dark ? #1E222B : #FFFFFF;
+
+    out property <color> text-primary: dark ? #F2F4F8 : #1C1F26;
+    out property <color> text-secondary: dark ? #9AA3B2 : #5B6472;
+    out property <color> text-muted: dark ? #6B7484 : #8A93A3;
+
+    out property <color> hover-bg: dark ? #22262F : #E4E7EE;
+    out property <color> selected-bg: dark ? #262B36 : #FFF2BF;
+
+    out property <color> green: dark ? #4ADE80 : #16A34A;
+    out property <color> green-bg: dark ? #1D3A24 : #DCFCE7;
+    out property <color> warn: dark ? #FBBF24 : #B45309;
+    out property <color> warn-bg: dark ? #3A2F1D : #FEF3C7;
+    out property <color> badge-gray-bg: dark ? #2A2E38 : #E5E7EB;
+    out property <color> badge-gray-text: dark ? #9AA3B2 : #6B7280;
+
+    out property <color> link: dark ? #5F8DD3 : #2563EB;
+}
+
 component NavButton inherits Rectangle {
     in property <string> label;
     in property <bool> active;
     callback clicked;
     height: 42px;
     border-radius: 8px;
-    background: root.active ? #24304a : (touch.has-hover ? #1c2434 : transparent);
+    background: root.active ? Theme.selected-bg : (touch.has-hover ? Theme.hover-bg : transparent);
     touch := TouchArea { clicked => { root.clicked(); } }
     HorizontalLayout {
-        padding-left: 16px;
+        padding-left: 8px;
+        spacing: 10px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 3px;
+                height: 20px;
+                border-radius: 2px;
+                background: root.active ? Theme.accent : transparent;
+            }
+        }
         Text {
             text: root.label;
-            color: root.active ? #ffffff : #aab3c5;
+            color: root.active ? Theme.text-primary : Theme.text-secondary;
             font-size: 14px;
             vertical-alignment: center;
         }
@@ -42,19 +83,27 @@ component NavButton inherits Rectangle {
 component ActionButton inherits Rectangle {
     in property <string> label;
     in property <bool> primary: true;
+    in property <bool> outline: false;
     in property <bool> enabled: true;
     callback clicked;
     height: 34px;
     min-width: 88px;
     border-radius: 8px;
-    background: !root.enabled ? #2a3140 : (root.primary ? (touch.has-hover ? #2f6fe0 : #3b82f6) : (touch.has-hover ? #2c3547 : #232a38));
+    border-width: root.outline || !root.primary ? 1px : 0px;
+    border-color: root.outline ? Theme.accent : Theme.card-border;
+    background: !root.enabled ? Theme.badge-gray-bg
+        : root.outline ? (touch.has-hover ? Theme.hover-bg : transparent)
+        : root.primary ? (touch.has-hover ? Theme.accent-hover : Theme.accent)
+        : (touch.has-hover ? Theme.hover-bg : Theme.card);
     touch := TouchArea {
         enabled: root.enabled;
         clicked => { root.clicked(); }
     }
     Text {
         text: root.label;
-        color: root.enabled ? #ffffff : #7c8598;
+        color: !root.enabled ? Theme.text-muted
+            : root.primary && !root.outline ? Theme.on-accent
+            : Theme.text-primary;
         font-size: 13px;
         horizontal-alignment: center;
         vertical-alignment: center;
@@ -68,10 +117,10 @@ component StatusPill inherits Rectangle {
     height: 24px;
     min-width: 64px;
     border-radius: 12px;
-    background: root.ready ? #1d3a24 : (root.warn ? #3a2f1d : #3a1d1d);
+    background: root.ready ? Theme.green-bg : (root.warn ? Theme.warn-bg : Theme.badge-gray-bg);
     Text {
         text: root.label;
-        color: root.ready ? #4ade80 : (root.warn ? #fbbf24 : #f87171);
+        color: root.ready ? Theme.green : (root.warn ? Theme.warn : Theme.badge-gray-text);
         font-size: 12px;
         horizontal-alignment: center;
         vertical-alignment: center;
@@ -81,45 +130,50 @@ component StatusPill inherits Rectangle {
 component DeviceCard inherits Rectangle {
     in property <DeviceItem> device;
     callback launch;
-    background: #171c26;
+    background: Theme.card;
     border-radius: 12px;
     border-width: 1px;
-    border-color: #252d3d;
+    border-color: Theme.card-border;
     height: 96px;
     HorizontalLayout {
         padding: 16px;
         spacing: 14px;
+        // Platform color bar
         Rectangle {
-            width: 56px;
-            height: 56px;
-            border-radius: 12px;
-            background: root.device.platform == "Android" ? #1d3a24 : (root.device.platform == "HarmonyOS" ? #3a1d2b : #1d2b3a);
-            Text {
-                text: root.device.platform == "Android" ? "A" : (root.device.platform == "HarmonyOS" ? "H" : "i");
-                color: #ffffff;
-                font-size: 24px;
-                font-weight: 700;
-                horizontal-alignment: center;
-                vertical-alignment: center;
-            }
+            width: 4px;
+            border-radius: 2px;
+            background: root.device.platform == "Android" ? #3DDC84 : (root.device.platform == "HarmonyOS" ? #CF0A2C : #A2AAAD);
         }
         VerticalLayout {
             alignment: center;
             spacing: 4px;
             Text {
                 text: root.device.name;
-                color: #eef1f6;
-                font-size: 16px;
-                font-weight: 600;
+                color: Theme.text-primary;
+                font-size: 15px;
+                font-weight: 700;
             }
-            Text {
-                text: root.device.platform-label + " · " + root.device.status + (root.device.serial != "" ? " · " + root.device.serial : "");
-                color: #8b93a3;
-                font-size: 12px;
+            HorizontalLayout {
+                spacing: 6px;
+                VerticalLayout {
+                    alignment: center;
+                    Rectangle {
+                        width: 8px;
+                        height: 8px;
+                        border-radius: 4px;
+                        background: root.device.can-launch ? Theme.green : Theme.text-muted;
+                    }
+                }
+                Text {
+                    text: root.device.platform-label + " · " + root.device.status + (root.device.serial != "" ? " · " + root.device.serial : "");
+                    color: Theme.text-secondary;
+                    font-size: 12px;
+                    vertical-alignment: center;
+                }
             }
             if root.device.hint != "": Text {
                 text: root.device.hint;
-                color: #fbbf24;
+                color: Theme.warn;
                 font-size: 12px;
             }
         }
@@ -139,13 +193,13 @@ component DeviceCard inherits Rectangle {
 component ComponentCard inherits Rectangle {
     in property <ComponentItem> comp;
     callback install;
-    background: #171c26;
+    background: Theme.card;
     border-radius: 12px;
     border-width: 1px;
-    border-color: #252d3d;
+    border-color: Theme.card-border;
     height: 76px;
     HorizontalLayout {
-        padding: 14px;
+        padding: 16px;
         spacing: 12px;
         VerticalLayout {
             alignment: center;
@@ -154,9 +208,9 @@ component ComponentCard inherits Rectangle {
                 spacing: 10px;
                 Text {
                     text: root.comp.name;
-                    color: #eef1f6;
-                    font-size: 14px;
-                    font-weight: 600;
+                    color: Theme.text-primary;
+                    font-size: 15px;
+                    font-weight: 700;
                     vertical-alignment: center;
                 }
                 StatusPill {
@@ -167,7 +221,7 @@ component ComponentCard inherits Rectangle {
             }
             Text {
                 text: root.comp.detail;
-                color: #8b93a3;
+                color: Theme.text-secondary;
                 font-size: 12px;
                 wrap: word-wrap;
             }
@@ -178,6 +232,8 @@ component ComponentCard inherits Rectangle {
             ActionButton {
                 label: root.comp.action-label;
                 width: 88px;
+                primary: false;
+                outline: true;
                 clicked => { root.install(); }
             }
         }
@@ -191,7 +247,7 @@ component PathRow inherits VerticalLayout {
     spacing: 6px;
     Text {
         text: root.label;
-        color: #aab3c5;
+        color: Theme.text-secondary;
         font-size: 13px;
     }
     HorizontalLayout {
@@ -217,12 +273,11 @@ export component AppWindow inherits Window {
     preferred-height: 740px;
     min-width: 900px;
     min-height: 600px;
-    background: #0f1218;
+    background: Theme.bg;
     default-font-family: "Microsoft YaHei UI";
 
-    // Brand logo follows the color scheme. The UI is dark-only for now,
-    // so this defaults to dark; flip it when a light theme is added and
-    // the light logo variant (assets/logo-light.png) will be used.
+    // Mirrors Theme.dark (kept in sync by the toggle below and by Rust
+    // at startup); the logo variant follows the theme.
     in-out property <bool> dark-theme: true;
     in property <string> app-version: "0.1.0";
 
@@ -248,23 +303,30 @@ export component AppWindow inherits Window {
     callback browse-path(string);
     callback save-settings();
     callback dismiss-message();
+    callback theme-changed(bool);
+
+    function toggle-theme() {
+        Theme.dark = !Theme.dark;
+        root.dark-theme = Theme.dark;
+        root.theme-changed(Theme.dark);
+    }
 
     HorizontalLayout {
         // ---------- Sidebar ----------
         Rectangle {
             width: 210px;
-            background: #12161f;
+            background: Theme.sidebar-bg;
             VerticalLayout {
-                padding: 20px;
+                padding: 24px;
                 spacing: 8px;
-                // Brand lockup (transparent bg; variant follows dark-theme)
-                if root.dark-theme: Image {
+                // Brand lockup (transparent bg; variant follows theme)
+                if Theme.dark: Image {
                     source: @image-url("../assets/logo-dark.png");
                     width: 170px;
                     height: 95px;
                     image-fit: contain;
                 }
-                if !root.dark-theme: Image {
+                if !Theme.dark: Image {
                     source: @image-url("../assets/logo-light.png");
                     width: 170px;
                     height: 95px;
@@ -272,7 +334,7 @@ export component AppWindow inherits Window {
                 }
                 Text {
                     text: "投屏启动器";
-                    color: #8b93a3;
+                    color: Theme.text-secondary;
                     font-size: 12px;
                 }
                 Rectangle { height: 16px; }
@@ -297,9 +359,25 @@ export component AppWindow inherits Window {
                     clicked => { root.current-page = 3; }
                 }
                 Rectangle { vertical-stretch: 1; }
+                // Theme toggle
+                Rectangle {
+                    height: 38px;
+                    border-radius: 8px;
+                    background: theme-touch.has-hover ? Theme.hover-bg : transparent;
+                    theme-touch := TouchArea { clicked => { root.toggle-theme(); } }
+                    HorizontalLayout {
+                        padding-left: 16px;
+                        Text {
+                            text: Theme.dark ? "切换到浅色" : "切换到深色";
+                            color: Theme.text-secondary;
+                            font-size: 13px;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
                 Text {
                     text: "Android · 鸿蒙 · iPhone\n有线 USB 投屏";
-                    color: #5f6879;
+                    color: Theme.text-muted;
                     font-size: 11px;
                     wrap: word-wrap;
                 }
@@ -308,7 +386,7 @@ export component AppWindow inherits Window {
 
         // ---------- Main ----------
         Rectangle {
-            background: #0f1218;
+            background: Theme.bg;
             horizontal-stretch: 1;
 
             // ===== 设备 page =====
@@ -317,17 +395,24 @@ export component AppWindow inherits Window {
                 spacing: 16px;
                 HorizontalLayout {
                     spacing: 12px;
-                    Text {
-                        text: "设备";
-                        color: #eef1f6;
-                        font-size: 22px;
-                        font-weight: 700;
-                        vertical-alignment: center;
+                    VerticalLayout {
+                        spacing: 2px;
+                        Text {
+                            text: "设备";
+                            color: Theme.text-primary;
+                            font-size: 20px;
+                            font-weight: 700;
+                        }
+                        Text {
+                            text: "USB 有线连接 · 自动检测设备";
+                            color: Theme.text-secondary;
+                            font-size: 12px;
+                        }
                     }
                     Rectangle { horizontal-stretch: 1; }
                     if root.scanning: Text {
                         text: "正在检测…";
-                        color: #8b93a3;
+                        color: Theme.text-secondary;
                         font-size: 13px;
                         vertical-alignment: center;
                     }
@@ -343,14 +428,14 @@ export component AppWindow inherits Window {
                     vertical-stretch: 1;
                     Text {
                         text: "未检测到设备";
-                        color: #c3cad8;
+                        color: Theme.text-primary;
                         font-size: 18px;
                         font-weight: 600;
                         horizontal-alignment: center;
                     }
                     Text {
                         text: "请用 USB 线连接手机，并确认：\n安卓已开启 USB 调试并点「允许」；鸿蒙已开启 USB 调试；iPhone 已点「信任」且开发者模式已打开。";
-                        color: #8b93a3;
+                        color: Theme.text-secondary;
                         font-size: 13px;
                         horizontal-alignment: center;
                         wrap: word-wrap;
@@ -375,12 +460,19 @@ export component AppWindow inherits Window {
                 spacing: 16px;
                 HorizontalLayout {
                     spacing: 12px;
-                    Text {
-                        text: "组件";
-                        color: #eef1f6;
-                        font-size: 22px;
-                        font-weight: 700;
-                        vertical-alignment: center;
+                    VerticalLayout {
+                        spacing: 2px;
+                        Text {
+                            text: "组件";
+                            color: Theme.text-primary;
+                            font-size: 20px;
+                            font-weight: 700;
+                        }
+                        Text {
+                            text: "投屏组件状态，缺失时可一键安装";
+                            color: Theme.text-secondary;
+                            font-size: 12px;
+                        }
                     }
                     Rectangle { horizontal-stretch: 1; }
                     ActionButton {
@@ -403,7 +495,7 @@ export component AppWindow inherits Window {
                 }
                 Text {
                     text: "提示：iPhone 的 DDI 必须先在有网电脑上装入手机（签名无法离线生成）；手机重启后 DDI 失效，需回有网电脑重装。";
-                    color: #fbbf24;
+                    color: Theme.warn;
                     font-size: 12px;
                     wrap: word-wrap;
                 }
@@ -426,13 +518,13 @@ export component AppWindow inherits Window {
                 spacing: 18px;
                 Text {
                     text: "设置";
-                    color: #eef1f6;
-                    font-size: 22px;
+                    color: Theme.text-primary;
+                    font-size: 20px;
                     font-weight: 700;
                 }
                 Text {
                     text: "工具路径（留空时自动查找 MirrorCenter 同目录的子文件夹和系统安装位置）";
-                    color: #8b93a3;
+                    color: Theme.text-secondary;
                     font-size: 12px;
                     wrap: word-wrap;
                 }
@@ -470,7 +562,7 @@ export component AppWindow inherits Window {
                     }
                     Text {
                         text: "设置保存在 MirrorCenter.exe 同目录的 mirrorcenter.toml";
-                        color: #5f6879;
+                        color: Theme.text-muted;
                         font-size: 12px;
                         vertical-alignment: center;
                     }
@@ -484,8 +576,8 @@ export component AppWindow inherits Window {
                 spacing: 16px;
                 Text {
                     text: "关于";
-                    color: #eef1f6;
-                    font-size: 22px;
+                    color: Theme.text-primary;
+                    font-size: 20px;
                     font-weight: 700;
                 }
                 VerticalLayout {
@@ -495,13 +587,13 @@ export component AppWindow inherits Window {
                     HorizontalLayout {
                         alignment: center;
                         // Transparent-bg lockup: page color shows through.
-                        if root.dark-theme: Image {
+                        if Theme.dark: Image {
                             source: @image-url("../assets/logo-dark.png");
                             width: 440px;
                             height: 246px;
                             image-fit: contain;
                         }
-                        if !root.dark-theme: Image {
+                        if !Theme.dark: Image {
                             source: @image-url("../assets/logo-light.png");
                             width: 440px;
                             height: 246px;
@@ -510,26 +602,26 @@ export component AppWindow inherits Window {
                     }
                     Text {
                         text: "MirrorCenter";
-                        color: #eef1f6;
+                        color: Theme.text-primary;
                         font-size: 24px;
                         font-weight: 700;
                         horizontal-alignment: center;
                     }
                     Text {
                         text: "版本 " + root.app-version;
-                        color: #8b93a3;
+                        color: Theme.text-secondary;
                         font-size: 13px;
                         horizontal-alignment: center;
                     }
                     Text {
                         text: "三合一投屏启动器：Android / 鸿蒙 / iPhone";
-                        color: #c3cad8;
+                        color: Theme.text-primary;
                         font-size: 14px;
                         horizontal-alignment: center;
                     }
                     Text {
                         text: "https://github.com/zhengyu0715-maker/MirrorCenter";
-                        color: #5f8dd3;
+                        color: Theme.link;
                         font-size: 13px;
                         horizontal-alignment: center;
                     }
@@ -547,22 +639,22 @@ export component AppWindow inherits Window {
             height: 200px;
             x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
-            background: #1c222f;
+            background: Theme.dialog-bg;
             border-radius: 12px;
             border-width: 1px;
-            border-color: #2c3547;
+            border-color: Theme.card-border;
             VerticalLayout {
                 padding: 20px;
                 spacing: 12px;
                 Text {
                     text: "提示";
-                    color: #eef1f6;
+                    color: Theme.text-primary;
                     font-size: 16px;
                     font-weight: 600;
                 }
                 Text {
                     text: root.message;
-                    color: #c3cad8;
+                    color: Theme.text-secondary;
                     font-size: 13px;
                     wrap: word-wrap;
                     vertical-stretch: 1;

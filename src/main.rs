@@ -159,6 +159,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     detect::fill_config(&mut cfg, &tools);
     cfg.save();
 
+    // Apply persisted theme (default dark).
+    let is_dark = cfg.theme != "light";
+    app.set_dark_theme(is_dark);
+    app.global::<Theme>().set_dark(is_dark);
+
     app.set_scrcpy_path(cfg.tools.scrcpy.clone().into());
     app.set_adb_path(cfg.tools.adb.clone().into());
     app.set_hnscrcpy_path(cfg.tools.hnscrcpy.clone().into());
@@ -360,6 +365,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         });
     }
 
+    // --- theme toggle: persist choice + restyle the title bar ---
+    {
+        let state = state.clone();
+        app.on_theme_changed(move |dark| {
+            {
+                let mut st = state.lock().unwrap();
+                st.config.theme = if dark { "dark".to_string() } else { "light".to_string() };
+                st.config.save();
+            }
+            apply_title_bar_theme(dark);
+        });
+    }
+
     // Initial detection + periodic auto-refresh (plug/unplug).
     refresh_devices(app.as_weak(), state.clone(), scanning.clone(), true);
     refresh_components(app.as_weak(), state.clone());
@@ -373,6 +391,50 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         });
     }
 
+    // Match the native title bar to the theme once the window exists.
+    slint::Timer::single_shot(Duration::from_millis(200), move || {
+        apply_title_bar_theme(is_dark);
+    });
+
     app.run()?;
     Ok(())
 }
+
+/// Make the Windows title bar follow the app theme via DWM:
+/// immersive dark mode (attr 20) plus caption/border color (attrs 35/34,
+/// Windows 11; harmlessly ignored where unsupported).
+#[cfg(windows)]
+fn apply_title_bar_theme(dark: bool) {
+    use std::ffi::c_void;
+
+    #[link(name = "user32")]
+    extern "system" {
+        fn FindWindowW(class_name: *const u16, window_name: *const u16) -> *mut c_void;
+    }
+    #[link(name = "dwmapi")]
+    extern "system" {
+        fn DwmSetWindowAttribute(
+            hwnd: *mut c_void,
+            attr: u32,
+            value: *const c_void,
+            size: u32,
+        ) -> i32;
+    }
+
+    let title: Vec<u16> = "MirrorCenter\0".encode_utf16().collect();
+    let hwnd = unsafe { FindWindowW(std::ptr::null(), title.as_ptr()) };
+    if hwnd.is_null() {
+        return;
+    }
+    let dark_mode: i32 = if dark { 1 } else { 0 };
+    // COLORREF is 0x00BBGGRR: dark bg #0F1115, light bg #F5F6F8.
+    let caption: u32 = if dark { 0x0015_110F } else { 0x00F8_F6F5 };
+    unsafe {
+        DwmSetWindowAttribute(hwnd, 20, &dark_mode as *const i32 as *const c_void, 4);
+        DwmSetWindowAttribute(hwnd, 35, &caption as *const u32 as *const c_void, 4);
+        DwmSetWindowAttribute(hwnd, 34, &caption as *const u32 as *const c_void, 4);
+    }
+}
+
+#[cfg(not(windows))]
+fn apply_title_bar_theme(_dark: bool) {}

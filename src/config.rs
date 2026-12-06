@@ -15,10 +15,26 @@ pub struct Tools {
     pub iphone_link: String,
 }
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Config {
     #[serde(default)]
     pub tools: Tools,
+    /// UI theme: "dark" (default) or "light".
+    #[serde(default = "default_theme")]
+    pub theme: String,
+}
+
+fn default_theme() -> String {
+    "dark".to_string()
+}
+
+impl Default for Config {
+    fn default() -> Self {
+        Config {
+            tools: Tools::default(),
+            theme: default_theme(),
+        }
+    }
 }
 
 impl Config {
