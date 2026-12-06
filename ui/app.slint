@@ -216,22 +216,27 @@ component ActionButton inherits Rectangle {
     }
 }
 
-// Status badge: fixed width so badges align in a column.
+// Status badge: auto-width (fits its text + padding) so it never squeezes
+// the card title. Right edges align because every badge sits at the right
+// edge of an equal-width card.
 component StatusPill inherits Rectangle {
     in property <string> label;
     in property <bool> ready;
     in property <bool> warn;
-    width: 128px;
     height: 26px;
     border-radius: 13px;
     background: root.ready ? Theme.green-bg : (root.warn ? Theme.warn-bg : Theme.badge-gray-bg);
-    Text {
-        text: root.label;
-        color: root.ready ? Theme.green : (root.warn ? Theme.warn : Theme.badge-gray-text);
-        font-size: Theme.fs-sub;
-        font-weight: 600;
-        horizontal-alignment: center;
-        vertical-alignment: center;
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        Text {
+            text: root.label;
+            color: root.ready ? Theme.green : (root.warn ? Theme.warn : Theme.badge-gray-text);
+            font-size: Theme.fs-sub;
+            font-weight: 600;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
     }
 }
 
@@ -302,7 +307,9 @@ component DeviceCard inherits Rectangle {
     drop-shadow-blur: 20px;
     drop-shadow-color: Theme.shadow;
     drop-shadow-offset-y: 6px;
-    height: 128px;
+    // min-height (not fixed): a two-line hint must grow the card instead
+    // of overflowing its bottom edge.
+    min-height: 128px;
     HorizontalLayout {
         padding: 20px;
         spacing: Theme.space16;
@@ -390,7 +397,11 @@ component ComponentCard inherits Rectangle {
     drop-shadow-blur: 16px;
     drop-shadow-color: Theme.shadow;
     drop-shadow-offset-y: 4px;
-    height: 128px;
+    // Uniform height for ALL component cards: guarantees equal-height rows
+    // and that the button row always fits inside the card. Worst case at
+    // min window width: padding 32 + title 2 lines 42 + detail 3 lines 51
+    // + spacings 16 + button 36 = 177px.
+    height: 184px;
     VerticalLayout {
         padding: Theme.space16;
         spacing: Theme.space8;
@@ -402,9 +413,10 @@ component ComponentCard inherits Rectangle {
                 font-size: Theme.fs-card;
                 font-weight: 600;
                 vertical-alignment: center;
-                overflow: elide;
+                // Wrap instead of eliding: titles are never truncated.
+                wrap: word-wrap;
+                horizontal-stretch: 1;
             }
-            Rectangle { horizontal-stretch: 1; }
             StatusPill {
                 label: root.comp.status;
                 ready: root.comp.ready;
@@ -415,9 +427,8 @@ component ComponentCard inherits Rectangle {
             text: root.comp.detail;
             color: Theme.text-secondary;
             font-size: Theme.fs-sub;
+            // Long paths wrap inside the column; never widen the card.
             wrap: word-wrap;
-            overflow: elide;
-            height: 34px;
         }
         Rectangle { vertical-stretch: 1; }
         HorizontalLayout {
@@ -461,12 +472,17 @@ component ComponentGroup inherits VerticalLayout {
     }
     for row in root.rows: HorizontalLayout {
         spacing: Theme.space12;
+        // Fixed two-column grid: each slot is exactly half the container
+        // width (minus the gap), regardless of content length. The odd
+        // last card keeps one column width; the spacer takes the other.
         for comp in row: ComponentCard {
             comp: comp;
-            horizontal-stretch: 1;
+            width: (root.width - Theme.space12) / 2;
             install => { root.install(comp.id); }
         }
-        if row.length == 1: Rectangle { horizontal-stretch: 1; }
+        if row.length == 1: Rectangle {
+            width: (root.width - Theme.space12) / 2;
+        }
     }
 }
 
@@ -676,6 +692,10 @@ export component AppWindow inherits Window {
                         // 16px gutter reserved for the scrollbar so it
                         // never overlaps the cards.
                         width: parent.width - 16px;
+                        // Top/bottom padding so the first/last card (and
+                        // its shadow) is never clipped at scroll ends.
+                        padding-top: Theme.space8;
+                        padding-bottom: Theme.space8;
                         spacing: Theme.space16;
                         for device[i] in root.devices: DeviceCard {
                             device: device;
@@ -738,6 +758,10 @@ export component AppWindow inherits Window {
                     VerticalLayout {
                         // 16px gutter reserved for the scrollbar.
                         width: parent.width - 16px;
+                        // Top/bottom padding so the first group header and
+                        // first card row are fully visible at scroll top.
+                        padding-top: Theme.space8;
+                        padding-bottom: Theme.space8;
                         spacing: Theme.space24;
                         ComponentGroup {
                             title: "安卓";
