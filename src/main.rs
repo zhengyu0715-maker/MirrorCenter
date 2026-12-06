@@ -42,7 +42,7 @@ fn to_device_item(d: &devices::Device) -> DeviceItem {
 fn to_rows(items: Vec<ComponentItem>) -> Vec<slint::ModelRc<ComponentItem>> {
     items
         .chunks(2)
-        .map(|chunk| Rc::new(VecModel::from(chunk.to_vec())) as slint::ModelRc<ComponentItem>)
+        .map(|chunk| slint::ModelRc::from(Rc::new(VecModel::from(chunk.to_vec()))))
         .collect()
 }
 
