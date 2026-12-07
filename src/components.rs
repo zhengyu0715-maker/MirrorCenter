@@ -1,5 +1,9 @@
+//! Component list: one row per app, judged by a single rule —
+//! the exe file exists. No deep readiness checks (no hdc, no JAR,
+//! no HEVC, no driver service): the apps manage their own
+//! dependencies, and report their own errors when launched.
+
 use crate::detect::{self, ResolvedTools, DDI_FILES};
-use crate::util;
 use std::path::PathBuf;
 
 #[derive(Debug, Clone)]
@@ -13,11 +17,11 @@ pub struct ComponentStatus {
     pub action_label: String,
 }
 
-fn ready(id: &'static str, name: &str, path: &PathBuf) -> ComponentStatus {
+fn installed(id: &'static str, name: &str, path: &PathBuf) -> ComponentStatus {
     ComponentStatus {
         id,
         name: name.to_string(),
-        status: "就绪".to_string(),
+        status: "已安装".to_string(),
         detail: path.to_string_lossy().to_string(),
         ready: true,
         can_install: false,
@@ -25,11 +29,11 @@ fn ready(id: &'static str, name: &str, path: &PathBuf) -> ComponentStatus {
     }
 }
 
-fn missing(id: &'static str, name: &str, detail: &str) -> ComponentStatus {
+fn not_installed(id: &'static str, name: &str, detail: &str) -> ComponentStatus {
     ComponentStatus {
         id,
         name: name.to_string(),
-        status: "缺失".to_string(),
+        status: "未安装".to_string(),
         detail: detail.to_string(),
         ready: false,
         can_install: false,
@@ -37,7 +41,7 @@ fn missing(id: &'static str, name: &str, detail: &str) -> ComponentStatus {
     }
 }
 
-fn not_installed(id: &'static str, name: &str, setup: &PathBuf) -> ComponentStatus {
+fn installable(id: &'static str, name: &str, setup: &PathBuf) -> ComponentStatus {
     ComponentStatus {
         id,
         name: name.to_string(),
@@ -49,93 +53,38 @@ fn not_installed(id: &'static str, name: &str, setup: &PathBuf) -> ComponentStat
     }
 }
 
-/// Check whether the Apple Mobile Device Service is installed.
-pub fn apple_driver_installed() -> bool {
-    match util::run_hidden_status("sc", &["query", "Apple Mobile Device Service"]) {
-        Some(status) => status.success(),
-        None => false,
-    }
-}
-
-/// Check whether the Microsoft HEVC Video Extension Appx package exists.
-pub fn hevc_codec_installed() -> bool {
-    let script = "Get-AppxPackage -Name Microsoft.HEVCVideoExtension | ForEach-Object { $_.Name }";
-    match util::run_powershell(script) {
-        Some(out) => out.contains("HEVCVideoExtension"),
-        None => false,
-    }
-}
-
-/// Build the full component status list.
+/// Build the component status list: scrcpy, hnscrcpy, iPhone Link, DDI.
 pub fn check_all(tools: &ResolvedTools) -> Vec<ComponentStatus> {
-    let root = util::exe_dir();
     let mut list = Vec::new();
 
-    // scrcpy
+    // scrcpy (portable, no installer)
     match &tools.scrcpy {
-        Some(p) => list.push(ready("scrcpy", "scrcpy（安卓投屏）", p)),
-        None => list.push(missing(
+        Some(p) => list.push(installed("scrcpy", "scrcpy（安卓投屏）", p)),
+        None => list.push(not_installed(
             "scrcpy",
             "scrcpy（安卓投屏）",
             "未找到 scrcpy.exe（默认位置 scrcpy/scrcpy.exe），请放入或到「设置」页指定路径",
         )),
     }
 
-    // adb
-    match &tools.adb {
-        Some(p) => list.push(ready("adb", "adb（安卓调试）", p)),
-        None => list.push(missing(
-            "adb",
-            "adb（安卓调试）",
-            "未找到 adb.exe（默认位置 scrcpy/adb.exe），请放入或到「设置」页指定路径",
-        )),
-    }
-
     // hnscrcpy
     match (&tools.hnscrcpy, &tools.hnscrcpy_setup) {
-        (Some(p), _) => list.push(ready("hnscrcpy", "hnscrcpy（鸿蒙投屏）", p)),
-        (None, Some(setup)) => list.push(not_installed("hnscrcpy", "hnscrcpy（鸿蒙投屏）", setup)),
-        (None, None) => list.push(missing(
+        (Some(p), _) => list.push(installed("hnscrcpy", "hnscrcpy（鸿蒙投屏）", p)),
+        (None, Some(setup)) => list.push(installable("hnscrcpy", "hnscrcpy（鸿蒙投屏）", setup)),
+        (None, None) => list.push(not_installed(
             "hnscrcpy",
             "hnscrcpy（鸿蒙投屏）",
             "未找到 hnscrcpy，请把其安装包放到 hnscrcpy/ 文件夹，或到「设置」页指定路径",
         )),
     }
 
-    // hdc
-    match &tools.hdc {
-        Some(p) => list.push(ready("hdc", "hdc（鸿蒙调试）", p)),
-        None => list.push(missing(
-            "hdc",
-            "hdc（鸿蒙调试）",
-            "未找到 hdc.exe（随 hnscrcpy 一起安装，在其安装目录的 hdc 文件夹下），或到「设置」页指定路径",
-        )),
-    }
-
-    // hosScrcpy jar
-    let jar = detect::find_jar(&root.join("hnscrcpy")).or_else(|| {
-        tools
-            .hnscrcpy
-            .as_ref()
-            .and_then(|h| h.parent().map(|d| d.to_path_buf()))
-            .and_then(|d| detect::find_jar(&d))
-    });
-    match jar {
-        Some(p) => list.push(ready("jar", "hosScrcpy JAR", &p)),
-        None => list.push(missing(
-            "jar",
-            "hosScrcpy JAR",
-            "未找到 JAR（随 hnscrcpy 安装包提供，安装后在其安装目录的 lib 文件夹下）",
-        )),
-    }
-
     // iPhone Link
     match (&tools.iphone_link, &tools.iphone_link_setup) {
-        (Some(p), _) => list.push(ready("iphone_link", "iPhone Link（苹果投屏）", p)),
+        (Some(p), _) => list.push(installed("iphone_link", "iPhone Link（苹果投屏）", p)),
         (None, Some(setup)) => {
-            list.push(not_installed("iphone_link", "iPhone Link（苹果投屏）", setup))
+            list.push(installable("iphone_link", "iPhone Link（苹果投屏）", setup))
         }
-        (None, None) => list.push(missing(
+        (None, None) => list.push(not_installed(
             "iphone_link",
             "iPhone Link（苹果投屏）",
             "未找到 iPhone Link，请把其安装包放到 iPhoneLink/ 文件夹，或到「设置」页指定路径",
@@ -147,7 +96,7 @@ pub fn check_all(tools: &ResolvedTools) -> Vec<ComponentStatus> {
     let local_count = detect::ddi_file_count(&tools.ddi_dir);
     let total = DDI_FILES.len();
     if deployed_count == total {
-        list.push(ready("ddi", "苹果 DDI 文件", &tools.ddi_deployed_dir));
+        list.push(installed("ddi", "苹果 DDI 文件", &tools.ddi_deployed_dir));
     } else if local_count == total {
         list.push(ComponentStatus {
             id: "ddi",
@@ -159,73 +108,44 @@ pub fn check_all(tools: &ResolvedTools) -> Vec<ComponentStatus> {
             action_label: "部署".to_string(),
         });
     } else {
-        list.push(missing(
+        list.push(not_installed(
             "ddi",
             "苹果 DDI 文件",
-            &format!(
-                "DDI 文件不完整（本地 {local_count}/{total}，已部署 {deployed_count}/{total}），请把 5 个 DDI 文件放到 ddi/ 文件夹"
-            ),
-        ));
-    }
-
-    // Apple driver
-    if apple_driver_installed() {
-        list.push(ComponentStatus {
-            id: "apple_driver",
-            name: "苹果 USB 驱动".to_string(),
-            status: "就绪".to_string(),
-            detail: "Apple Mobile Device Service 已安装".to_string(),
-            ready: true,
-            can_install: false,
-            action_label: String::new(),
-        });
-    } else {
-        list.push(missing(
-            "apple_driver",
-            "苹果 USB 驱动",
-            "未检测到苹果驱动，点上方「一键部署全部」",
-        ));
-    }
-
-    // HEVC codec
-    if hevc_codec_installed() {
-        list.push(ComponentStatus {
-            id: "hevc",
-            name: "HEVC 解码器".to_string(),
-            status: "就绪".to_string(),
-            detail: "Microsoft.HEVCVideoExtension 已安装".to_string(),
-            ready: true,
-            can_install: false,
-            action_label: String::new(),
-        });
-    } else {
-        list.push(missing(
-            "hevc",
-            "HEVC 解码器",
-            "未检测到 HEVC 解码器，点上方「一键部署全部」",
+            "未找到 DDI 文件，请把 5 个 DDI 文件放到程序目录旁的 ddi/ 文件夹",
         ));
     }
 
     list
 }
 
-/// Deploy bundled DDI files to the iPhone Link cache directory.
-/// Returns number of files copied.
+/// Copy the 5 bundled DDI files to the iPhone Link cache directory.
+/// Success = all 5 files exist afterwards. No version matching,
+/// no BuildManifest parsing — just a plain file copy.
 pub fn deploy_ddi(tools: &ResolvedTools) -> Result<usize, String> {
-    if detect::ddi_file_count(&tools.ddi_dir) == 0 {
-        return Err("ddi/ 文件夹里没有 DDI 文件，无法部署。".to_string());
+    if !tools.ddi_dir.is_dir() {
+        return Err(
+            "程序目录旁没有 ddi/ 文件夹，未找到 DDI 文件，无法部署。".to_string(),
+        );
+    }
+    let missing: Vec<&str> = DDI_FILES
+        .iter()
+        .copied()
+        .filter(|f| !tools.ddi_dir.join(f).is_file())
+        .collect();
+    if !missing.is_empty() {
+        return Err(format!(
+            "ddi/ 文件夹里缺少 DDI 文件：{}，无法部署。",
+            missing.join("、")
+        ));
     }
     std::fs::create_dir_all(&tools.ddi_deployed_dir)
         .map_err(|e| format!("创建目标目录失败：{e}"))?;
-    let mut copied = 0usize;
-    let entries = std::fs::read_dir(&tools.ddi_dir).map_err(|e| format!("读取 ddi/ 失败：{e}"))?;
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if path.is_file() {
-            let dest = tools.ddi_deployed_dir.join(entry.file_name());
-            std::fs::copy(&path, &dest).map_err(|e| format!("拷贝 {} 失败：{e}", path.display()))?;
-            copied += 1;
-        }
+    for file in DDI_FILES {
+        std::fs::copy(tools.ddi_dir.join(file), tools.ddi_deployed_dir.join(file))
+            .map_err(|e| format!("拷贝 {file} 失败：{e}"))?;
     }
-    Ok(copied)
+    if detect::ddi_file_count(&tools.ddi_deployed_dir) != DDI_FILES.len() {
+        return Err("拷贝后部署目录仍不完整，请检查目标目录权限。".to_string());
+    }
+    Ok(DDI_FILES.len())
 }

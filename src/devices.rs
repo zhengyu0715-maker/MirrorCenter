@@ -1,5 +1,15 @@
-use crate::detect::ResolvedTools;
-use crate::util;
+//! USB device list, classified by vendor ID only.
+//!
+//! The launcher does not judge whether a device can mirror — no
+//! trust / Developer Mode / lock-screen / authorization checks.
+//! It only lists what is plugged in and opens the matching app;
+//! the app itself reports its own errors.
+//!
+//! Classification: Apple VID 0x05AC -> iPhone Link,
+//! Huawei VID 0x12D1 -> hnscrcpy, everything else -> scrcpy.
+//! One entry per physical phone: PnP lists one row per USB
+//! interface, so rows are grouped by VID+PID.
+
 use std::collections::HashMap;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -30,193 +40,129 @@ impl Platform {
 pub struct Device {
     pub name: String,
     pub platform: Platform,
-    pub status: String,
+    /// "VID:PID" of the physical phone; used only to spot list changes.
     pub serial: String,
-    pub hint: String,
-    pub can_launch: bool,
 }
 
 impl Device {
     /// Signature used to detect list changes for auto-refresh.
     pub fn signature(&self) -> String {
-        format!(
-            "{}|{}|{}|{}",
-            self.platform.key(),
-            self.serial,
-            self.status,
-            self.name
-        )
+        format!("{}|{}|{}", self.platform.key(), self.serial, self.name)
     }
 }
 
-/// Detect all connected devices. `model_cache` avoids re-querying
-/// device model names on every poll.
-pub fn detect_all(tools: &ResolvedTools, model_cache: &mut HashMap<String, String>) -> Vec<Device> {
+/// PnP classes that are never phones (hubs/controllers, input
+/// devices, Bluetooth, cameras, audio). Everything else with a
+/// `USB\VID_...` instance id is treated as a phone.
+const EXCLUDED_CLASSES: [&str; 6] = ["USB", "HIDClass", "Bluetooth", "MEDIA", "Camera", "Image"];
+
+/// Words in a friendly name that mark a generic interface row
+/// (ADB interface, MTP, modem, ...) rather than the phone itself.
+const GENERIC_NAME_WORDS: [&str; 7] = [
+    "interface",
+    "adb",
+    "composite",
+    "mtp",
+    "modem",
+    "driver",
+    "mobile device",
+];
+
+fn is_generic_name(name: &str) -> bool {
+    let lower = name.to_lowercase();
+    GENERIC_NAME_WORDS.iter().any(|w| lower.contains(w))
+}
+
+/// One PnP row: (friendly name, instance id, class).
+fn parse_pnp_line(line: &str) -> Option<(String, String, String)> {
+    let mut parts = line.split('\t');
+    let name = parts.next()?.trim().to_string();
+    let instance = parts.next()?.trim().to_string();
+    let class = parts.next().unwrap_or("").trim().to_string();
+    if instance.is_empty() {
+        return None;
+    }
+    Some((name, instance, class))
+}
+
+/// Extract the VID (hex) from a `USB\VID_XXXX&PID_YYYY...` instance id.
+fn parse_vid_pid(instance: &str) -> Option<(u16, u16)> {
+    let upper = instance.to_uppercase();
+    let rest = upper.strip_prefix("USB\\VID_")?;
+    let (vid_hex, rest) = rest.split_once("&PID_")?;
+    let pid_hex = rest.split('&').next().unwrap_or(rest);
+    let vid = u16::from_str_radix(vid_hex, 16).ok()?;
+    let pid = u16::from_str_radix(pid_hex, 16).ok()?;
+    Some((vid, pid))
+}
+
+/// Detect all connected phones by USB vendor ID only.
+pub fn detect_all() -> Vec<Device> {
+    let script = "Get-PnpDevice -PresentOnly | ForEach-Object { $_.FriendlyName + \"`t\" + $_.InstanceId + \"`t\" + $_.Class }";
+    let Some(out) = crate::util::run_powershell(script) else {
+        return Vec::new();
+    };
+
+    // Group PnP rows by VID+PID (one physical phone, many interfaces).
+    let mut groups: HashMap<(u16, u16), Vec<String>> = HashMap::new();
+    for line in out.lines() {
+        let Some((name, instance, class)) = parse_pnp_line(line) else {
+            continue;
+        };
+        if EXCLUDED_CLASSES
+            .iter()
+            .any(|c| c.eq_ignore_ascii_case(&class))
+        {
+            continue;
+        }
+        let Some((vid, pid)) = parse_vid_pid(&instance) else {
+            continue;
+        };
+        groups.entry((vid, pid)).or_default().push(name);
+    }
+
     let mut devices = Vec::new();
-    devices.extend(detect_android(tools, model_cache));
-    devices.extend(detect_harmony(tools, model_cache));
-    devices.extend(detect_iphone());
-    devices
-}
-
-fn detect_android(tools: &ResolvedTools, model_cache: &mut HashMap<String, String>) -> Vec<Device> {
-    let mut result = Vec::new();
-    let Some(adb) = &tools.adb else {
-        return result;
-    };
-    let Some(out) = util::run_hidden_in(adb, &["devices", "-l"], None) else {
-        return result;
-    };
-    for line in out.lines() {
-        let line = line.trim();
-        if line.is_empty() || line.starts_with("List of devices") || line.starts_with('*') {
-            continue;
-        }
-        let tokens: Vec<&str> = line.split_whitespace().collect();
-        if tokens.len() < 2 {
-            continue;
-        }
-        let serial = tokens[0].to_string();
-        let state = tokens[1];
-        let mut model = String::new();
-        for tok in &tokens[2..] {
-            if let Some(m) = tok.strip_prefix("model:") {
-                model = m.replace('_', " ");
-            }
-        }
-        let (status, hint, can_launch) = match state {
-            "device" => ("已连接".to_string(), String::new(), true),
-            "unauthorized" => (
-                "未授权".to_string(),
-                "请在手机上点「允许 USB 调试」".to_string(),
-                false,
-            ),
-            "offline" => (
-                "离线".to_string(),
-                "设备离线，请重新插拔 USB 线".to_string(),
-                false,
-            ),
-            other => (other.to_string(), String::new(), false),
+    for ((vid, pid), names) in groups {
+        let platform = match vid {
+            0x05AC => Platform::IPhone,
+            0x12D1 => Platform::HarmonyOS,
+            _ => Platform::Android,
         };
-        // Best-effort friendly model name via getprop (cached per serial).
-        if state == "device" {
-            if let Some(cached) = model_cache.get(&serial) {
-                if !cached.is_empty() {
-                    model = cached.clone();
-                }
-            } else if let Some(m) = util::run_hidden_in(
-                adb,
-                &["-s", &serial, "shell", "getprop", "ro.product.model"],
-                None,
-            ) {
-                let m = m.trim().to_string();
-                if !m.is_empty() {
-                    model_cache.insert(serial.clone(), m.clone());
-                    model = m;
-                }
-            }
-        }
-        let name = if model.is_empty() {
-            format!("安卓设备 {serial}")
-        } else {
-            model
-        };
-        result.push(Device {
-            name,
-            platform: Platform::Android,
-            status,
-            serial,
-            hint,
-            can_launch,
-        });
-    }
-    result
-}
-
-fn detect_harmony(tools: &ResolvedTools, model_cache: &mut HashMap<String, String>) -> Vec<Device> {
-    let mut result = Vec::new();
-    let Some(hdc) = &tools.hdc else {
-        return result;
-    };
-    let Some(out) = util::run_hidden_in(hdc, &["list", "targets"], None) else {
-        return result;
-    };
-    for line in out.lines() {
-        let id = line.trim();
-        if id.is_empty() || id.contains("Empty") || id.contains(' ') {
-            continue;
-        }
-        let lower = id.to_lowercase();
-        if lower.contains("failed") || lower.contains("error") {
-            continue;
-        }
-        let serial = id.to_string();
+        // Pick the most phone-like name: prefer iPhone/iPad for Apple,
+        // otherwise prefer a name that is not a generic interface row.
         let mut name = String::new();
-        if let Some(cached) = model_cache.get(&serial) {
-            name = cached.clone();
-        } else if let Some(m) = util::run_hidden_in(
-            hdc,
-            &["-t", &serial, "shell", "param", "get", "const.product.model"],
-            None,
-        ) {
-            let m = m.trim().to_string();
-            if !m.is_empty() && !m.to_lowercase().contains("error") {
-                model_cache.insert(serial.clone(), m.clone());
-                name = m;
+        if platform == Platform::IPhone {
+            if let Some(n) = names
+                .iter()
+                .find(|n| n.contains("iPhone") || n.contains("iPad"))
+            {
+                name = n.clone();
             }
         }
         if name.is_empty() {
-            name = format!("鸿蒙设备 {serial}");
+            if let Some(n) = names.iter().find(|n| !n.is_empty() && !is_generic_name(n)) {
+                name = n.clone();
+            }
         }
-        result.push(Device {
+        if name.is_empty() {
+            if let Some(n) = names.iter().find(|n| !n.is_empty()) {
+                name = n.clone();
+            }
+        }
+        if name.is_empty() {
+            name = match platform {
+                Platform::Android => format!("安卓设备 {vid:04X}:{pid:04X}"),
+                Platform::HarmonyOS => format!("鸿蒙设备 {vid:04X}:{pid:04X}"),
+                Platform::IPhone => format!("iPhone {vid:04X}:{pid:04X}"),
+            };
+        }
+        devices.push(Device {
             name,
-            platform: Platform::HarmonyOS,
-            status: "已连接".to_string(),
-            serial,
-            hint: String::new(),
-            can_launch: true,
+            platform,
+            serial: format!("{vid:04X}:{pid:04X}"),
         });
     }
-    result
-}
 
-/// iPhone/iPad detection via PnP device enumeration (Apple VID 0x05AC).
-/// Best effort: uses Get-PnpDevice through PowerShell.
-fn detect_iphone() -> Vec<Device> {
-    let mut result = Vec::new();
-    let script = "Get-PnpDevice -PresentOnly | Where-Object { $_.InstanceId -match 'VID_05AC' } | ForEach-Object { $_.FriendlyName }";
-    let Some(out) = util::run_powershell(script) else {
-        return result;
-    };
-    let mut names: Vec<String> = Vec::new();
-    for line in out.lines() {
-        let n = line.trim();
-        if n.is_empty() {
-            continue;
-        }
-        if !names.iter().any(|x| x == n) {
-            names.push(n.to_string());
-        }
-    }
-    // Prefer names that look like the phone itself.
-    let preferred: Vec<&String> = names
-        .iter()
-        .filter(|n| n.contains("iPhone") || n.contains("iPad"))
-        .collect();
-    let chosen: Vec<String> = if preferred.is_empty() {
-        names
-    } else {
-        preferred.into_iter().cloned().collect()
-    };
-    for name in chosen {
-        result.push(Device {
-            name,
-            platform: Platform::IPhone,
-            status: "已连接".to_string(),
-            serial: String::new(),
-            hint: "DDI 需先在有网电脑装入手机；手机重启后需重装".to_string(),
-            can_launch: true,
-        });
-    }
-    result
+    devices.sort_by(|a, b| a.platform.key().cmp(b.platform.key()).then(a.name.cmp(&b.name)));
+    devices
 }

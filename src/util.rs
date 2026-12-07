@@ -31,17 +31,6 @@ pub fn run_hidden(program: &str, args: &[&str]) -> Option<String> {
     Some(String::from_utf8_lossy(&out.stdout).to_string())
 }
 
-/// Run a command hidden with a specific working directory.
-pub fn run_hidden_in(program: &std::path::Path, args: &[&str], cwd: Option<&std::path::Path>) -> Option<String> {
-    let mut cmd = base_command(&program.to_string_lossy());
-    cmd.args(args);
-    if let Some(dir) = cwd {
-        cmd.current_dir(dir);
-    }
-    let out = cmd.output().ok()?;
-    Some(String::from_utf8_lossy(&out.stdout).to_string())
-}
-
 /// Run a command hidden, return exit status.
 pub fn run_hidden_status(program: &str, args: &[&str]) -> Option<ExitStatus> {
     base_command(program).args(args).status().ok()

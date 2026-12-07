@@ -2,16 +2,17 @@ use crate::detect::ResolvedTools;
 use crate::devices::{Device, Platform};
 use crate::util;
 
-/// Launch the mirroring tool for a device. Returns a user-facing
-/// error message on failure. `show_console` keeps scrcpy's console
-/// window visible (for logs); by default it is hidden.
+/// Launch the mirroring tool for a device. No device parameters are
+/// passed (iPhone Link has no --udid flag; with several same-type
+/// devices the user picks inside the app). `show_console` keeps
+/// scrcpy's console window visible (for logs); by default hidden.
 pub fn launch_device(tools: &ResolvedTools, device: &Device, show_console: bool) -> Result<(), String> {
     match device.platform {
         Platform::Android => {
             let Some(scrcpy) = &tools.scrcpy else {
                 return Err("未找到 scrcpy，请到「设置」页指定 scrcpy.exe 路径（默认放在 scrcpy/ 文件夹）。".to_string());
             };
-            // Point scrcpy at the configured adb so closing scrcpy
+            // Point scrcpy at the bundled adb so closing scrcpy
             // never tears down the adb connection.
             let mut envs: Vec<(&str, &str)> = Vec::new();
             let adb_str;
@@ -19,7 +20,7 @@ pub fn launch_device(tools: &ResolvedTools, device: &Device, show_console: bool)
                 adb_str = adb.to_string_lossy().to_string();
                 envs.push(("ADB", &adb_str));
             }
-            util::spawn_detached(scrcpy, &["-s", &device.serial], &envs, !show_console)
+            util::spawn_detached(scrcpy, &[], &envs, !show_console)
         }
         Platform::HarmonyOS => {
             let Some(hnscrcpy) = &tools.hnscrcpy else {
@@ -28,7 +29,7 @@ pub fn launch_device(tools: &ResolvedTools, device: &Device, show_console: bool)
                 }
                 return Err("未找到 hnscrcpy，请到「设置」页指定 hnscrcpy.exe 路径，或把安装包放到 hnscrcpy/ 文件夹。".to_string());
             };
-            util::spawn_detached(hnscrcpy, &["--serial", &device.serial], &[], true)
+            util::spawn_detached(hnscrcpy, &[], &[], true)
         }
         Platform::IPhone => {
             let Some(link) = &tools.iphone_link else {

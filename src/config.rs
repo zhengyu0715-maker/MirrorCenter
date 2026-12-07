@@ -10,8 +10,6 @@ pub struct Tools {
     #[serde(default)]
     pub hnscrcpy: String,
     #[serde(default)]
-    pub hdc: String,
-    #[serde(default)]
     pub iphone_link: String,
 }
 
