@@ -89,12 +89,41 @@ pub fn find_exe(dir: &Path, needle: &str) -> Option<PathBuf> {
 }
 
 /// Find any *.jar inside a folder.
+/// Searches subdirectories too (up to 3 levels): the hnscrcpy
+/// installer puts its jars under lib/, not next to hnscrcpy.exe.
+/// Prefers the hosScrcpy jar — the install dir also bundles many
+/// unrelated jars (javafx, logback, …) that must not be reported
+/// as the hosScrcpy component.
 pub fn find_jar(dir: &Path) -> Option<PathBuf> {
+    find_file_recursive(dir, &|n| n.ends_with(".jar") && n.contains("hoscrcpy"), 3)
+        .or_else(|| find_file_recursive(dir, &|n| n.ends_with(".jar") && n.contains("scrcpy"), 3))
+        .or_else(|| find_file_recursive(dir, &|n| n.ends_with(".jar"), 3))
+}
+
+/// Find hdc.exe under a folder (the hnscrcpy installer puts it in a
+/// `hdc\` subfolder, e.g. `hdc\windows-x64\hdc.exe`).
+pub fn find_hdc(dir: &Path) -> Option<PathBuf> {
+    find_file_recursive(dir, &|n| n == "hdc.exe", 3)
+}
+
+/// Depth-limited recursive file search. `pred` receives the
+/// lower-cased file name. Returns the first match found.
+fn find_file_recursive(dir: &Path, pred: &dyn Fn(&str) -> bool, depth: usize) -> Option<PathBuf> {
     let entries = std::fs::read_dir(dir).ok()?;
+    let mut subdirs = Vec::new();
     for entry in entries.flatten() {
+        let path = entry.path();
         let name = entry.file_name().to_string_lossy().to_lowercase();
-        if name.ends_with(".jar") {
-            return Some(entry.path());
+        if path.is_file() && pred(&name) {
+            return Some(path);
+        }
+        if depth > 0 && path.is_dir() {
+            subdirs.push(path);
+        }
+    }
+    for sub in subdirs {
+        if let Some(found) = find_file_recursive(&sub, pred, depth - 1) {
+            return Some(found);
         }
     }
     None
@@ -138,7 +167,8 @@ pub fn resolve(cfg: &Config) -> ResolvedTools {
     let hnscrcpy = existing(&cfg.tools.hnscrcpy).or_else(|| first_existing(&hn_candidates));
     let hnscrcpy_setup = find_setup(&root.join("hnscrcpy"));
 
-    // --- hdc (usually next to hnscrcpy.exe after install) ---
+    // --- hdc (ships with hnscrcpy; the installer puts it in a `hdc\`
+    // subfolder, e.g. `hdc\windows-x64\hdc.exe`, not next to the exe) ---
     let mut hdc_candidates = vec![root.join("hnscrcpy").join("hdc.exe")];
     if let Some(h) = &hnscrcpy {
         if let Some(dir) = h.parent() {
@@ -148,7 +178,16 @@ pub fn resolve(cfg: &Config) -> ResolvedTools {
     for base in &pf {
         hdc_candidates.push(base.join("hnscrcpy").join("hdc.exe"));
     }
-    let hdc = existing(&cfg.tools.hdc).or_else(|| first_existing(&hdc_candidates));
+    let hdc = existing(&cfg.tools.hdc)
+        .or_else(|| first_existing(&hdc_candidates))
+        .or_else(|| {
+            hnscrcpy
+                .as_ref()
+                .and_then(|h| h.parent().map(|d| d.to_path_buf()))
+                .and_then(|d| find_hdc(&d))
+        })
+        .or_else(|| pf.iter().find_map(|base| find_hdc(&base.join("hnscrcpy"))))
+        .or_else(|| find_hdc(&root.join("hnscrcpy")));
 
     // --- iPhone Link (installer-based) ---
     let iphone_link = existing(&cfg.tools.iphone_link)

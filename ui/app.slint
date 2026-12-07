@@ -539,6 +539,11 @@ export component AppWindow inherits Window {
     in property <string> message: "";
     in property <bool> message-visible: false;
 
+    // One-click deploy-all state (components page).
+    in property <bool> deploying: false;
+    in property <string> deploy-status: "";
+    in property <bool> deploy-can-continue: false;
+
     in-out property <string> scrcpy-path;
     in-out property <string> adb-path;
     in-out property <string> hnscrcpy-path;
@@ -550,7 +555,8 @@ export component AppWindow inherits Window {
     callback refresh-components();
     callback launch-device(int);
     callback install-component(string);
-    callback install-apple();
+    callback deploy-all();
+    callback deploy-continue();
     callback deploy-ddi();
     callback browse-path(string);
     callback save-settings();
@@ -723,16 +729,17 @@ export component AppWindow inherits Window {
                             font-weight: 600;
                         }
                         Text {
-                            text: "投屏组件状态，缺失时可一键安装";
+                            text: "投屏组件状态，缺失时可一键部署";
                             color: Theme.text-secondary;
                             font-size: Theme.fs-sub;
                         }
                     }
                     Rectangle { horizontal-stretch: 1; }
                     ActionButton {
-                        label: "一键安装苹果驱动与解码器";
-                        width: 216px;
-                        clicked => { root.install-apple(); }
+                        label: "一键部署全部";
+                        width: 140px;
+                        enabled: !root.deploying;
+                        clicked => { root.deploy-all(); }
                     }
                     ActionButton {
                         label: "部署 DDI";
@@ -745,6 +752,26 @@ export component AppWindow inherits Window {
                         width: 104px;
                         primary: false;
                         clicked => { root.refresh-components(); }
+                    }
+                }
+                // Deploy-all progress / failure line. Shows the current
+                // step while deploying, and the failure reason plus a
+                // Continue button when a step stops the sequence.
+                if root.deploy-status != "": HorizontalLayout {
+                    spacing: Theme.space12;
+                    padding-right: 16px;
+                    Text {
+                        text: root.deploy-status;
+                        color: root.deploy-can-continue ? Theme.warn : Theme.text-secondary;
+                        font-size: Theme.fs-body;
+                        vertical-alignment: center;
+                        wrap: word-wrap;
+                        horizontal-stretch: 1;
+                    }
+                    if root.deploy-can-continue: ActionButton {
+                        label: "继续";
+                        width: 96px;
+                        clicked => { root.deploy-continue(); }
                     }
                 }
                 Text {

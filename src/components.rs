@@ -108,7 +108,7 @@ pub fn check_all(tools: &ResolvedTools) -> Vec<ComponentStatus> {
         None => list.push(missing(
             "hdc",
             "hdc（鸿蒙调试）",
-            "未找到 hdc.exe（安装 hnscrcpy 后在其安装目录），或到「设置」页指定路径",
+            "未找到 hdc.exe（随 hnscrcpy 一起安装，在其安装目录的 hdc 文件夹下），或到「设置」页指定路径",
         )),
     }
 
@@ -125,7 +125,7 @@ pub fn check_all(tools: &ResolvedTools) -> Vec<ComponentStatus> {
         None => list.push(missing(
             "jar",
             "hosScrcpy JAR",
-            "未找到 JAR（随 hnscrcpy 安装包提供，安装后在其安装目录）",
+            "未找到 JAR（随 hnscrcpy 安装包提供，安装后在其安装目录的 lib 文件夹下）",
         )),
     }
 
@@ -183,7 +183,7 @@ pub fn check_all(tools: &ResolvedTools) -> Vec<ComponentStatus> {
         list.push(missing(
             "apple_driver",
             "苹果 USB 驱动",
-            "未检测到苹果驱动，点上方「一键安装苹果驱动与解码器」",
+            "未检测到苹果驱动，点上方「一键部署全部」",
         ));
     }
 
@@ -202,7 +202,7 @@ pub fn check_all(tools: &ResolvedTools) -> Vec<ComponentStatus> {
         list.push(missing(
             "hevc",
             "HEVC 解码器",
-            "未检测到 HEVC 解码器，点上方「一键安装苹果驱动与解码器」",
+            "未检测到 HEVC 解码器，点上方「一键部署全部」",
         ));
     }
 
